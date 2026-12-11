@@ -178,6 +178,17 @@ v03 (historical, verbatim): δ_{n,b,i}[k] = A ( x_{n,b,i}[k] q_n[k] − p_{n,b,i
 - Reproduced numerically by `scripts/v05_plasticity_sign.py`. v03 with pre at 5 and post at 7 gives −0.2031, as in the v0.3 review (P2).
 - **Consequence [PROVED]:** in this pulse setting, a presynaptic *neuron* event that drives the postsynaptic neuron on the very next step (the fastest causal path) produces x and r in the *same* step. That gives **zero net δ under both orientations**. Details: `MATHEMATICAL_DERIVATIONS.md` §4.
 
+**Orientation equivalence [PROVED; tested over whole trajectories].**
+- For any A₊, A₋: δ_v03(A₊, A₋) = −δ_causal(A₋, A₊) at every step.
+- e is linear in δ, and the weight update is η·m·e (three-factor) or η·δ (pairwise).
+- Therefore, with A₊ = A₋ as frozen:
+  - **v03 three-factor is exactly the causal three-factor rule trained on the negated modulator R̄ − R.**
+  - v03 pairwise is exactly causal pairwise with −η.
+- The two systems compute the *identical* weight update (η·m·e_v03 = η·(−m)·e_causal), so clipping acts on identical arguments and the trajectories coincide exactly.
+- Verified by `tests/test_v05_spec.py::test_v03_equals_causal_with_negated_modulator`: Learner(v03) matches the reference (causal, m → −m) to < 1e-12 in weights over full noisy learning trajectories.
+
+**Consequence.** The orientation question *is* the choice of the reward modulator's sign convention, relative to the eligibility. Neither is privileged by mathematics. If one orientation learns, the other is predicted to be pushed toward or below chance (`MATHEMATICAL_FALSIFICATION_PROTOCOL.md` G5).
+
 **Updates, in this order within step k, after r[k] is known** (`synapse.py:115–134`):
 ```
 three_factor:  if m[k] ≠ 0:  w ← clip(w + η m[k] e[k], −w_max, w_max)      (uses e[k]: one-step credit lag)
@@ -230,6 +241,51 @@ then:          e[k+1] = λ_e e[k] + (1−λ_e) δ[k];  p[k+1] = λ_p p + (1−λ
 choice = argmax_{o ∈ O} Σ_{k ∈ last 3 steps} r_o[k]. Ties go to the lowest index (`np.argmax`).
 - R = 1 if choice = target(cue), otherwise 0.
 - Evaluation: 20 trials (4 cues × delays 2–6), noise-free, plasticity off; accuracy = mean R.
+
+### 7.1 State variables (one network) [DEF]
+
+| Variable | Shape | Range | Initial (network construction) | Trial-start value | Update |
+|---|---|---|---|---|---|
+| r (rate) | (N,) | [0,1] | r₀ = 0.1, then burn-in | `rest_state.r` | §3 |
+| M_f, M_s | (N,) | [0,1] | r₀, then burn-in | `rest_state` | §4 |
+| I | (N,) | [0,1] | 0, then burn-in | `rest_state.I` (≈ 0.08) | §5 |
+| p | (N,B,N_b) | [0,1] | — | x_rest (from initial weights) | §6 |
+| q | (N,) | [0,1] | — | `rest_state.r` | §6 |
+| e | (N,B,N_b) | [−A, A] | — | 0 | §6 |
+| w | (N,B,N_b) | [−w_max, w_max] | U(−w_init, w_init) | persists | §6 |
+| R̄ | scalar | [0,1] | 0.25 | persists | §6 (per trial) |
+| src, Ṽ | (N,B,N_b) int; (N,N_I) | fixed | drawn from seed | fixed | — |
+| *intermediates:* x | (N,B,N_b) | [0,1] | | | §3 |
+| H | (N,B) | [−4, 4] | | | §3 |
+| D | (N,B) | (−1,1) | | | §3 |
+| U | (N,) | ℝ with noise | | | §3 |
+| u_I | (N,) | [0,1] | | | §5 |
+| δ | (N,B,N_b) | [−A, A] | | | §6 |
+| m | scalar | [−1, 1] | | | §6 |
+| R | scalar | {0,1} | | | §7 |
+
+### 7.2 Exact execution order [DEF; verified by `scripts/v05_reference_check.py`]
+
+**One training trial** (cue c, context ctx, delay d, K = d + 5):
+1. Reset: (r, M_f, M_s, I) ← `rest_state`; p ← x_rest; q ← `rest_state.r`; e ← 0.
+2. For k = 0 … K−1, run the step below.
+3. After the loop (three_factor only): R̄ ← λ_R R̄ + (1−λ_R) R.
+
+**Step k:**
+1. Draw ξ[k] ~ 𝒩(0, σ_ξ²·𝟙_N). Training with σ_ξ > 0 only; otherwise ξ = 0.
+2. Snapshot r_prev ← r (this is r[k−1]).
+3. Form the source vector σ[k] = (s[k], r_prev) and x[k] = σ[k]_src.
+4. Compute H, D, U[k] (using M_f[k], M_s[k], I[k], ξ[k]), then r[k].
+5. Compute u_I[k] from r_prev of the I neurons.
+6. Update M_f[k+1] (from r[k]) and M_s[k+1] (from the old M_f[k]).
+7. Update I[k+1] from u_I[k].
+8. If k ≥ K−3, add r_O[k] to the go-window sum.
+9. If k = K−1: choice = argmax of the go-window sum; R = 1[choice = target]; m = R − R̄ (three_factor and training). Otherwise m = 0.
+10. Compute δ[k] from x[k], p[k], r[k], q[k].
+11. Update w: three_factor, if m ≠ 0, w ← clip(w + η m e[k]); pairwise, w ← clip(w + η δ[k]).
+12. Update e[k+1], p[k+1], q[k+1].
+
+Steps 10–12 run only when plasticity mode ≠ none and the trial is a training trial. **Evaluation trials** run steps 1–9 with ξ = 0 and no plasticity. **Burn-in** runs steps 2–7 with s = 0 and ξ = 0.
 
 ## 8. Rest state
 

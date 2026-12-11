@@ -22,7 +22,7 @@
 | ID | Finding (short) | Status in v0.5 | Where |
 |---|---|---|---|
 | P1 | index j ambiguous | RESOLVED-DOC: synapse (n, b, i) | spec §1 |
-| P2 | F3 anti-causal | RESOLVED-BEHAVIOUR **conditionally**. Causal is the working candidate (user decision, 2026-12-11); v03 is kept and selectable. **Which one learns: OPEN** (no valid assay). | spec §6; falsification G5 |
+| P2 | F3 anti-causal | RESOLVED-BEHAVIOUR **conditionally**. Causal is the working candidate (user decision, 2026-12-11); v03 is kept and selectable. **New, proved:** with A₊ = A₋, v03 = causal with the modulator negated (R̄ − R), so the choice is a reward-sign convention. Neither is privileged until a valid assay exists. **Which one learns: OPEN.** | spec §6; derivations §3a; falsification G5 |
 | P3 | A₊ ≠ A₋ drift | RESOLVED-BEHAVIOUR (A₊ = A₋). Refined: a non-timing first-order term remains in finite trials. | derivations §3, consequence 4 |
 | P4 | m undefined | RESOLVED: m = R − R̄, global broadcast | spec §6 |
 | P5 | no variability source | RESOLVED-BEHAVIOUR (training-only ξ). New: noise/credit tension. | derivations §7 |
@@ -48,3 +48,4 @@
 | N4 | The output decision is cue-invariant because cue-independent offsets exceed the cue term 12–21× | PROVED condition, NUM |
 | N5 | The trial-start state is stale after learning (about 1e-3 for pairwise) | NUM |
 | N6 | v0.4's written initial weights, inhibition and reset differ from the code; the code is what produced every result | inspection, DOC1–DOC14 |
+| N7 | v03 three-factor ≡ causal three-factor with m → −m (pairwise: η → −η) | PROVED; trajectory-tested |

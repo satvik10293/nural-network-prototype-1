@@ -82,7 +82,7 @@ class Ref:
             if k == K - 1:
                 R = float(int(np.argmax(acc)) == target)
                 if learn and P["mode"] == "three_factor":
-                    m = R - self.R_bar
+                    m = P.get("m_sign", 1.0) * (R - self.R_bar)
             if learn and P["mode"] != "none":
                 rr, qq = r[:, None, None], q[:, None, None]
                 delta = P["A"] * ((p * rr - x * qq) if P["orientation"] == "causal" else (x * qq - p * rr))
@@ -90,7 +90,7 @@ class Ref:
                     if m != 0.0:
                         self.w = np.clip(self.w + P["eta"] * m * e, -2.0, 2.0)
                 else:
-                    self.w = np.clip(self.w + P["eta"] * delta, -2.0, 2.0)
+                    self.w = np.clip(self.w + P.get("m_sign", 1.0) * P["eta"] * delta, -2.0, 2.0)
                 e = self.le * e + (1 - self.le) * delta
                 p = self.lp * p + (1 - self.lp) * x
                 q = self.lq * q + (1 - self.lq) * r
@@ -99,13 +99,15 @@ class Ref:
         return int(R)
 
 
-def compare(seed, g, n_trials=150):
+def compare(seed, g, n_trials=150, ref_overrides=None):
+    """ref_overrides: change the reference's orientation / m_sign (used for the orientation-equivalence test)."""
     L = Learner(seed, g)
     net = L.net
     from neurogenesis.exp001b import MEMORY
     bf, bs = MEMORY[g.memory]
     P = dict(T=0.5, beta_f=bf, beta_s=bs, tau_f=4.0, tau_s=24.0, g_I=1.0, tau_I=3.0, tau_p=3.0, tau_q=3.0,
              tau_e=g.tau_e, tau_R=50.0, A=1.0, eta=g.eta, sigma=g.sigma, mode=g.mode, orientation=g.orientation)
+    P.update(ref_overrides or {})
     ref = Ref(net.syn.source, net.v, L.w0, P)
     rest_diff = max(float(np.max(np.abs(a - b))) for a, b in
                     zip(ref.rest, (net.rest_state.r, net.rest_state.Mf, net.rest_state.Ms, net.rest_state.I)))

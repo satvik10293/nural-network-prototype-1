@@ -99,6 +99,28 @@ The identity was checked numerically against direct summation on 200 random sequ
 - The three-factor update uses e[K−1], an exponentially weighted (λ_e) sum of δ[0…K−2], so the weights differ. The sign structure (antisymmetry, zero-lag cancellation) carries over term by term; the exact magnitudes do not.
 - It assumes τ_p = τ_q, which holds in all frozen experiments (both 3).
 
+## 3a. Orientation equivalence [PROVED]
+
+From the two pair terms:
+- causal: δ_c = A₊ p r − A₋ x q;
+- v03: δ_v = A₊ x q − A₋ p r.
+
+So δ_v(A₊, A₋) = −(A₋ p r − A₊ x q) = −δ_c(A₋, A₊).
+
+Start from identical states with e[0] = 0, use the same x and r, and apply the eligibility recursion (linear in δ): e_v = −e_c for amplitudes (A₋, A₊).
+
+**Three-factor.** Δw_v = η m e_v = η (−m) e_c. The v03 system is therefore the causal system (amplitudes swapped) driven by −m. Because the trajectory is a deterministic function of the weights, the noise and the trial sequence, the two systems coincide **for all time**, not just for one step:
+- both systems compute the identical weight-update expression, so clipping acts on identical arguments;
+- the identical weight sequence then gives identical x, r and R, hence an identical R̄.
+
+**Pairwise.** The same argument applies, with η → −η.
+
+**With A₊ = A₋ (frozen):** v03 = causal trained on R̄ − R.
+
+**Verification.** `tests/test_v05_spec.py::test_v03_equals_causal_with_negated_modulator`: weights agree to < 1e-12 over 60 noisy three-factor trials and 30 pairwise trials.
+
+**Interpretation.** The choice of orientation is equivalent to choosing the sign of the reward modulator relative to the eligibility. The proved sign table (§3) tells us which temporal order each rule labels "potentiating". It does **not** tell us which one ascends expected reward in this network; that is an empirical question (G5).
+
 ## 4. Network timing of "pre" and "post" [PROVED by inspection of the update order]
 
 | Path | Delay from cause to effect on U |

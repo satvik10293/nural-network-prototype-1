@@ -110,14 +110,18 @@ The user requires:
 - P1′: v03 − fixed ≥ 5 pp.
 - P2: causal vs v03, two-sided, reported in both directions.
 
+**Proved constraint on interpreting G5** (derivations §3a): with A₊ = A₋, the v03 rule is *exactly* the causal rule trained on R̄ − R. The two arms are therefore a **reward-sign comparison**.
+
+**Pre-registered one-sided prediction:** if causal learns (P1 passes), v03 is pushed toward or below chance (v03 − fixed ≤ 0). Test this alongside P2.
+
 **DECISIONS:**
 
 | Result | Decision |
 |---|---|
 | P1 passes | Local three-factor learning demonstrated for this task (with a global teaching signal; never call it "local learning" without that qualifier) |
 | P1 and P1′ both fail while G2 and G3 passed | **KILL this rule form for this task.** The assay is valid and the rule cannot use it. |
-| v03 − causal > 0 significantly | Reverse D4: v03 becomes the working candidate. The user's conditional approval is withdrawn by evidence. |
-| Both pass, P2 null | Orientation does not matter on this task. Report that; do not claim causal is "correct". |
+| v03 − causal > 0 significantly | Under causal pairing, the eligibility is anti-aligned with the reward gradient in this network. Reverse D4: v03, the negated-modulator convention, becomes the working candidate. |
+| Both above fixed, P2 null | **Predicted not to happen** (to first order, the two arms climb opposite reward gradients). Treat it as an alarm: check the shuffled-reward control, reward leakage and clip saturation before believing it. |
 
 **Budget.** At most 2× the CPU time of 001B. **No scaling runs until P1 passes** (user rule; Experiment 003 already rejected scaling for this model).
 

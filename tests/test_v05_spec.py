@@ -62,3 +62,30 @@ def test_rest_state_analysis():
 
 def test_timing_identity():
     assert identity_check(n_seq=50) < 1e-14
+
+
+def test_v03_equals_causal_with_negated_modulator():
+    """MATHEMATICAL_DERIVATIONS.md section 3a: with A+ = A-, v03 three-factor == causal three-factor trained on
+    -(R - R_bar), and v03 pairwise == causal pairwise with -eta. Whole trajectories, identical noise."""
+    by = {g.name: g for g in GROUPS}
+    g = replace(by["C_v03_orientation"], eta=0.8, sigma=0.6)
+    c = compare(2, g, n_trials=60, ref_overrides=dict(orientation="causal", m_sign=-1.0))
+    assert c["reward_mismatches"] == 0 and c["max_weight_diff"] < 1e-12 and c["dw_norm"] > 0.1
+    gp = replace(by["B_pairwise"], orientation="v03", eta=0.08, sigma=0.0)
+    c = compare(2, gp, n_trials=30, ref_overrides=dict(orientation="causal", m_sign=-1.0))
+    assert c["reward_mismatches"] == 0 and c["max_weight_diff"] < 1e-12 and c["dw_norm"] > 0.1
+
+
+def test_single_step_delta_is_exactly_negated():
+    from neurogenesis.synapse import PlasticityParams, PlasticityState, SynapseLayer, plasticity_step
+    g = np.random.default_rng(5)
+    src = np.zeros((3, 2, 4), dtype=np.int64)
+    w0 = g.uniform(-1, 1, (3, 2, 4))
+    x, r = g.random((3, 2, 4)), g.random(3)
+    out = {}
+    for o in ("causal", "v03"):
+        st = PlasticityState(np.full((3, 2, 4), 0.3), np.full(3, 0.2), np.full((3, 2, 4), 0.05))
+        lay = SynapseLayer(src.copy(), w0.copy(), 2.0)
+        d = plasticity_step(lay, st, x, r, 0.0, PlasticityParams(mode="three_factor", orientation=o))
+        out[o] = (d, st.e.copy())
+    assert np.allclose(out["v03"][0], -out["causal"][0], atol=0, rtol=0)
