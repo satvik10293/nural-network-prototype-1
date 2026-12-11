@@ -1,0 +1,69 @@
+{
+ "experiment": "experiment_004_dev",
+ "model_version": "0.4-proposed",
+ "source": {
+  "commit": "712fab0e43fbe32ec15a456d24e7b2ed1de712d3",
+  "source_dirty": true
+ },
+ "python": "3.13.18",
+ "numpy": "2.5.5",
+ "platform": "Linux-6.18.44-fc-v1523-x86_64-with-glibc2.39",
+ "seeds": [
+  101,
+  102,
+  103,
+  104,
+  105
+ ],
+ "config": {
+  "conditions": {
+   "A_no_noise": [
+    0.0,
+    "all"
+   ],
+   "B_train_noise_0.1": [
+    0.1,
+    "all"
+   ],
+   "B_noise_0.3": [
+    0.3,
+    "all"
+   ],
+   "W_cue_only_0.1": [
+    0.1,
+    "cue"
+   ],
+   "W_delay_only_0.1": [
+    0.1,
+    "delay"
+   ],
+   "W_go_only_0.1": [
+    0.1,
+    "go"
+   ]
+  },
+  "delays": [
+   2,
+   6
+  ],
+  "per_cue": {
+   "train": 200,
+   "val": 50,
+   "test": 100
+  },
+  "memories": [
+   "dual",
+   "none"
+  ],
+  "shrink": 0.1,
+  "gate": 0.9,
+  "drop_pp": 0.1,
+  "streams": {
+   "trials": 600,
+   "noise": 601
+  }
+ },
+ "runtime_seconds": 103.19640755653381,
+ "peak_rss_mb": 39.87109375,
+ "blas_threads": "1"
+}
