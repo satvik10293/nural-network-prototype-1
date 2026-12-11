@@ -130,9 +130,13 @@ The go-window column is the mean of r over the 3 go steps.
 **INTERPRETATION:**
 - While the cue is on, the representation is almost entirely the **direct external drive**.
 - At offset, the cue-specific drive falls from 0.355 to term norms of 0.017–0.018 each (at most 0.047 if the terms were simply added; they partly overlap). The recurrent part (H_rec) is only about 5% of the input drive at k = 1 and has mostly faded by k = 3.
-- **During the delay, cue identity is carried mainly by the memory traces** (β·M decays slowly, as τ_s implies), with a comparable but faster-decaying cue-dependent inhibitory term.
+- **Early in the delay, inhibition and the memory traces carry the cue about equally.** Inhibition is larger at k = 3–4 (0.020 vs 0.015, and 0.015 vs 0.013); they are equal at k = 5. **From about k = 5 onward the traces dominate**, because β·M decays slowly as τ_s implies and the inhibitory term decays faster. In the no-memory network, inhibition is the only carry term.
 - In the no-memory network the trace term is 0 and the go-window separation is about 3× smaller (0.00076 vs 0.0022 at delay 6; smallest pair 4.7e-5 vs 1.1e-3).
-- Recurrent drive is not cancelled or erased; it is simply small. This is not a transmission defect.
+- **Cancellation check** (EXPLORATORY, post hoc: `scripts/exp004_term_cancellation.py` → `results/experiment_004/posthoc_term_cancellation.json`; noise-free, delay 6, seeds 501–520):
+  - The summed cue-specific U deviation is **1.2–1.6× the largest single term** at every delay step (dual network). No partial cancellation was observed.
+  - Memory and inhibition terms are nearly orthogonal: cosine −0.03 to 0.14.
+  - In the no-memory network, the sum ≈ the inhibition term (ratio 1.00–1.26).
+  - So recurrent and carry-over drive is **small, not cancelled**. This is not a transmission defect.
 
 ### 8b. Learner's regime (σ = 0.1, every step): decoding by stage (dual)
 
@@ -189,8 +193,10 @@ The go-window column is the mean of r over the 3 go steps.
 | E6 | Noise overwhelms the signal (learner's regime) | **yes** | **yes** | noise-free go representations distinct; S5 at σ = 0.1 = 0.31 / 0.27 |
 | E7 | Output decoding failure | **yes** | **yes** | noise-free argmax 0.237 |
 
-**Answer: a combination of three mechanisms, none of which is the input encoding.**
-1. **Retention gain at cue offset is low.** Only about 5–13% of the encoding drive is carried into the delay, by the memory traces, inhibition and recurrence. Within a few steps it rests mainly on the traces. The cue-specific signal at decision time is about 21× smaller than at encoding at delay 2 (0.092 → 0.0043) and about 42× smaller at delay 6 (→ 0.0022).
+**Answer (at the selected training noise σ = 0.1): a combination of three mechanisms, none of which is the input encoding.**
+
+Scope warning: at σ = 0.3, which is also a value in the 001B grid, the initial representation itself is degraded. End-of-cue decoding is 0.636 [0.622, 0.651]. At that noise level E2 (weak initial representation) would also be true.
+1. **Retention gain at cue offset is low.** Only about 5–13% of the encoding drive is carried into the delay, by the memory traces, inhibition and recurrence. Early in the delay inhibition and traces contribute about equally; the traces dominate from about k = 5. The cue-specific signal at decision time is about 21× smaller than at encoding at delay 2 (0.092 → 0.0043) and about 42× smaller at delay 6 (→ 0.0022).
 2. **In the learner's regime, exploration noise at the decision steps overwhelms that attenuated signal.** Delay noise mostly masks rather than erases (8c).
 3. **The 001B output argmax cannot read even the noise-free signal.** The cue-dependent output differences are about 1e-3, while the fixed differences between output neurons are about 1e-2 (Experiment 002). Only about 1.8 output neurons receive each cue directly.
 
@@ -201,11 +207,19 @@ The go-window column is the mean of r over the 3 go steps.
 - **Per-step decoding understates stored information** (8c). The network state includes traces that the rate vector at one step does not fully expose, so "loss" at S3/S4 under noise means *loss of instantaneous decodability*, not erasure.
 - **Only Task A, delays 2 and 6, one cue amplitude and duration, and untrained weights.** Learning changes weights and could in principle raise the carry-over gain. That is untested here.
 - **The decomposition uses norms of the cue-specific deviations of each U term.** The terms can partially cancel; their signs are not analysed.
-- **The E4 label is "loss at cue offset".** The decomposition shows low carry-over, not a malfunction of recurrent transmission.
+- **The E4 label is "loss at cue offset".** The decomposition, together with the post-hoc cancellation check, shows low carry-over, not a malfunction of recurrent transmission.
+- **E6 adds little evidence on its own.** It fires whenever the noise-free signal is non-zero and S5 < 0.90. The real evidence that noise is what overwhelms the signal is the window localisation in 8c.
 - **The 10 pp threshold is a pre-registered convention.** The 5.2 pp delay drop at delay 6 is real (CI > 0) but below it.
 
 ## 11. Hypothesis outcome
-**H4: PASSED** on confirmatory seeds 501–520. The pre-registered rules held; no thresholds were changed. There were no deviations from the frozen protocol and no failed runs.
+**H4: PASSED** on confirmatory seeds 501–520. The pre-registered rules held; no thresholds were changed. There were no failed runs.
+
+**H4 passing confirms *where* the failure is. It does not show that anything works.**
+
+**Deviations and disclosures:**
+1. **Uncommitted development code.** The development stage ran from uncommitted code: `dev_manifest.json` records `source_dirty: true`, based on 712fab0. The confirmatory run was clean (ff015c9).
+2. **Uncorrected figures in one commit.** Commit 3f9cc67 contained uncorrected figures in this document (go-window separation, attenuation factors). They were fixed in 9ab2bae.
+3. **Post-hoc cancellation check.** Added after the confirmatory run; exploratory and not decision-bearing.
 
 ## 12. Recommended next experiment
 These measurements point to retention gain at cue offset and readout-time noise, not encoding. A redesign of encoding or architecture is **not** indicated.
@@ -216,6 +230,7 @@ The next step should test the cheapest manipulations that do not touch the model
    - That is still about 3–4× short of d′ ≈ 3 at σ = 0.1. **This must be measured, not assumed.**
 2. **Exploration noise during the decision window.**
    - Measure decoding when the training noise is applied only outside the go window.
+   - Caveat: removing noise from the decision window may remove the very choice variability the three-factor rule depends on for credit assignment.
    - Whether the three-factor rule still gets usable choice variability is itself a learning question (Experiment 001B P1).
 3. **Only if (1) and (2) leave the go-window d′ far below what learning needs** should a model-side change be proposed: a larger β within the monostable bound β ≤ 4T, or larger τ. That would require a v0.5 spec and researcher sign-off.
 
