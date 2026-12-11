@@ -125,7 +125,7 @@ The user requires:
 
 | ID | Hypothesis | Cheapest test | Abandon the hypothesis if |
 |---|---|---|---|
-| F6 | Zero-lag cancellation (derivations §3 consequence 2, §4) removes most of the timing term on the direct cue→output path | Decompose e[K−1] in real 001B-condition trials into the rate term and the timing term (exact identity, §3) for cue synapses onto output neurons | timing term ≥ 50% of \|e\| on those synapses |
+| F6 | Zero-lag cancellation (derivations §3 consequence 2, §4) removes most of the timing term on the direct cue→output path | Decompose e[K−1] in real 001B-condition trials into the rate term and the timing term (a λ_e-weighted analogue of the §3 identity, which is exact only for plain sums; it must be derived and verified before use) for cue synapses onto output neurons | timing term ≥ 50% of \|e\| on those synapses |
 | F7 | The first-order "rate" term (derivations §3 consequence 4) biases weights independently of cue–response timing | Same decomposition. Compare the term's sign consistency across cues. | rate term < 10% of \|e\|, or not cue-invariant |
 | F8 | The stale rest state (spec §8.3) affects pairwise-rule results | Pairwise arm with and without rest recomputation every 100 trials (proposal B1; a behavioural variant, so a new identity is required) | accuracy and Δw identical within CI |
 | F9 | Learned weights keep a unique, stable rest | Repeat `scripts/v05_rest_state.py` on post-training weights | a second fixed point, or ρ ≥ 1, on any seed (that would be a finding against stability, not a bug) |
