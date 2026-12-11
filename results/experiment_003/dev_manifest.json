@@ -1,0 +1,138 @@
+{
+ "experiment": "experiment_003_dev",
+ "model_version": "0.4-proposed",
+ "source": {
+  "commit": "a33a49000b26c932ec2f8fc6bce4a7f2ebe844d2",
+  "source_dirty": true
+ },
+ "python": "3.13.18",
+ "numpy": "2.5.5",
+ "platform": "Linux-6.18.44-fc-v1523-x86_64-with-glibc2.39",
+ "seeds": [
+  101,
+  102,
+  103,
+  104,
+  105
+ ],
+ "config": {
+  "sizes": {
+   "20": [
+    12,
+    4,
+    4
+   ],
+   "36": [
+    24,
+    8,
+    4
+   ],
+   "68": [
+    48,
+    16,
+    4
+   ],
+   "132": [
+    96,
+    32,
+    4
+   ]
+  },
+  "policies": [
+   "density",
+   "fanin"
+  ],
+  "synapses_per_branch": {
+   "density_20": 4,
+   "density_36": 7,
+   "density_68": 12,
+   "density_132": 23,
+   "fanin_20": 4,
+   "fanin_36": 4,
+   "fanin_68": 4,
+   "fanin_132": 4
+  },
+  "lambdas": [
+   0.0001,
+   0.001,
+   0.01,
+   0.1,
+   1.0,
+   10.0
+  ],
+  "noise_sigmas": [
+   0.1,
+   0.3
+  ],
+  "n_split": {
+   "train": 1000,
+   "val": 250,
+   "test": 250
+  },
+  "gate": 0.9,
+  "extremes": [
+   {
+    "T": 0.1,
+    "beta_f": 0.0,
+    "beta_s": 0.0,
+    "g_I": 0.0,
+    "tau_s": 24.0
+   },
+   {
+    "T": 0.1,
+    "beta_f": 0.198,
+    "beta_s": 0.198,
+    "g_I": 4.0,
+    "tau_s": 200.0
+   },
+   {
+    "T": 0.5,
+    "beta_f": 0.99,
+    "beta_s": 0.99,
+    "g_I": 4.0,
+    "tau_s": 200.0
+   },
+   {
+    "T": 0.5,
+    "beta_f": 0.99,
+    "beta_s": 0.99,
+    "g_I": 0.0,
+    "tau_s": 24.0
+   },
+   {
+    "T": 0.25,
+    "beta_f": 0.495,
+    "beta_s": 0.495,
+    "g_I": 4.0,
+    "tau_s": 200.0
+   },
+   {
+    "T": 0.25,
+    "beta_f": 0.0,
+    "beta_s": 0.0,
+    "g_I": 4.0,
+    "tau_s": 24.0
+   },
+   {
+    "T": 0.5,
+    "beta_f": 0.0,
+    "beta_s": 1.98,
+    "g_I": 0.0,
+    "tau_s": 200.0
+   },
+   {
+    "T": 0.5,
+    "beta_f": 1.98,
+    "beta_s": 0.0,
+    "g_I": 1.0,
+    "tau_s": 24.0
+   }
+  ],
+  "workers": 4
+ },
+ "runtime_seconds": 221.58643436431885,
+ "peak_rss_mb": 43.1484375,
+ "blas_threads": "1",
+ "cpu_seconds_children": 874.0660770000001,
+ "peak_rss_mb_workers_max": 77.47265625
+}
