@@ -37,3 +37,19 @@ Append-only. Each entry: decision, reason, evidence status, what would reverse i
 - Hidden-unit credit assignment with a scalar reward at this scale.
 - Whether slow memory is needed at all (see the final answer in the review).
 - Literature citations are from memory and unverified (network access to publishers is blocked).
+
+## Made (2026-12-11, v0.5 specification work; researcher decisions recorded verbatim in intent)
+
+| # | Decision | Reason | Reverse if |
+|---|---|---|---|
+| D15 | All v0.5 deliverables go to `nural-network-prototype-1`, branch `claude/adoring-heisenberg-bi1jwe`. `topsecrete` stays untouched. No merge to `main`. | Researcher decision | Researcher asks |
+| D16 | Version history: v0.3 = historical equations (verbatim, review §0.1); **v0.4-proposed = the implemented model as frozen in Experiments 001–004** (the file `MATHEMATICAL_MODEL_v0.4.md` is left unedited, including its known errors); v0.5 = implementation-aligned specification | Avoids a version-name collision with frozen results | — |
+| D17 | v0.5 contains documentation corrections only (DOC1–DOC14). Any behavioural change needs a new model identity and new validation; proposals B1–B5 are recorded, not adopted. `MODEL_VERSION` stays "0.4-proposed". | Researcher rule: documentation corrections ≠ behaviour changes | — |
+| D18 | Causal orientation = **working candidate, conditionally**. v03 is preserved, selectable and tested side by side. This does not claim causal is correct. | Researcher decision, based on the proved sign inversion of v03 | G5 shows v03 > causal significantly |
+| D19 | No rule comparison is interpreted, and no scaling run, until the learning-assay gate (G1–G3 in `MATHEMATICAL_FALSIFICATION_PROTOCOL.md`) passes | 001B's instrument could not detect learning; Experiment 003 rejected scaling | — |
+| D20 | The rest-state mismatch (0.082 vs 0.1) is explained (inhibition omitted from the b_s derivation), not tuned away. r_rest_target is redefined in the text as the isolated-neuron rest. | Researcher rule: investigate, do not adjust | Evidence that the operating point matters |
+
+## Remaining uncertainties (update, v0.5)
+- Orientation: the researcher confirmed causal as the working candidate, conditionally. **Which orientation learns is unresolved.**
+- New: whether any weight setting makes the network's own decision correct (realisability, G2).
+- New: network-rest uniqueness for dual-memory networks.
