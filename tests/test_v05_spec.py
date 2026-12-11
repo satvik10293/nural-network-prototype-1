@@ -9,7 +9,7 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 
-from v05_plasticity_sign import LAM, pulses, run  # noqa: E402
+from v05_plasticity_sign import LAM, identity_check, pulses, run  # noqa: E402
 from v05_reference_check import compare  # noqa: E402
 from v05_rest_state import analyse  # noqa: E402
 
@@ -58,3 +58,7 @@ def test_rest_state_analysis():
     b = analyse(1, "none")
     assert b["burnin_minus_fp_r_inf"] < 1e-12
     assert math.isclose(b["rho"], math.exp(-1 / 24), rel_tol=1e-9)
+
+
+def test_timing_identity():
+    assert identity_check(n_seq=50) < 1e-14

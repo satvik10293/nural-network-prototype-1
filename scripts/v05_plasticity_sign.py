@@ -48,6 +48,26 @@ def pulses(t_pre, t_post):
     return x, r
 
 
+def identity_check(n_seq=200, K=12, seed=1):
+    """MATHEMATICAL_DERIVATIONS.md section 3: sum of causal delta over a window with constant background
+    = A[(xb*q~[K] - rb*p~[K])/(1-lam) + sum_{j<k} (1-lam) lam^(k-1-j) (x~[j] r~[k] - r~[j] x~[k])].
+    Returns the max absolute error over random sequences."""
+    g = np.random.default_rng(seed)
+    worst = 0.0
+    for _ in range(n_seq):
+        xb, rb = g.random() * 0.2, g.random() * 0.2
+        xt, rt = g.random(K) * 0.3 * (g.random(K) < 0.4), g.random(K) * 0.3 * (g.random(K) < 0.4)
+        x, r = xb + xt, rb + rt
+        p, q, S = xb, rb, 0.0
+        for k in range(K):
+            S += A * (p * r[k] - x[k] * q)
+            p, q = LAM * p + (1 - LAM) * x[k], LAM * q + (1 - LAM) * r[k]
+        C = sum((1 - LAM) * LAM ** (k - 1 - j) * (xt[j] * rt[k] - rt[j] * xt[k]) for k in range(K) for j in range(k))
+        pred = A * ((xb * (q - rb) - rb * (p - xb)) / (1 - LAM) + C)
+        worst = max(worst, abs(S - pred))
+    return worst
+
+
 def main():
     rows = []
     for lag in (1, 2, 3, 4):
@@ -68,7 +88,8 @@ def main():
         zero[o] = float(d[0, 0, 0])
     max_code_diff = max(abs(r_["sum_delta"] - r_["code_sum_delta"]) for r_ in rows)
     max_analytic_diff = max(abs(r_["sum_delta"] - r_["analytic"]) for r_ in rows)
-    out = dict(params=dict(A=A, tau_p=TAU, tau_q=TAU, lam=LAM, K=K), rows=rows, simultaneous=simult,
+    ident = identity_check()
+    out = dict(identity_max_error=ident, params=dict(A=A, tau_p=TAU, tau_q=TAU, lam=LAM, K=K), rows=rows, simultaneous=simult,
                delta_at_rest=zero, max_code_vs_spec_diff=max_code_diff, max_analytic_diff=max_analytic_diff)
     OUT.mkdir(parents=True, exist_ok=True)
     (OUT / "plasticity_sign.json").write_text(json.dumps(out, indent=1))
@@ -76,6 +97,7 @@ def main():
         print(f"lag {r_['lag']} {r_['order']:16s} {r_['orientation']:6s} sum_delta={r_['sum_delta']:+.4f} "
               f"analytic={r_['analytic']:+.4f}")
     print("simultaneous", simult, "delta at rest", zero)
+    print("timing identity max error", ident)
     print("max |spec - code|", max_code_diff, " max |spec - analytic|", max_analytic_diff)
 
 
