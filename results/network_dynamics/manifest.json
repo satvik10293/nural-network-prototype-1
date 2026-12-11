@@ -1,0 +1,69 @@
+{
+ "experiment": "network_dynamics",
+ "model_version": "0.4-proposed",
+ "source": {
+  "commit": "f6bd820dcf62c7f7d077cc6275f15b3e4f25fc6c",
+  "source_dirty": false
+ },
+ "python": "3.13.18",
+ "numpy": "2.5.5",
+ "platform": "Linux-6.18.44-fc-v1523-x86_64-with-glibc2.39",
+ "seeds": [
+  21,
+  22,
+  23,
+  24,
+  25
+ ],
+ "config": {
+  "base": {
+   "branches": 2,
+   "synapses_per_branch": 4,
+   "T": 0.5,
+   "beta_f": 0.0,
+   "beta_s": 0.0,
+   "tau_f": 4.0,
+   "tau_s": 24.0,
+   "g_I": 1.0,
+   "tau_I": 3.0,
+   "branch_bias": 0.0,
+   "r_rest_target": 0.1,
+   "b_s_override": null
+  },
+  "configs": {
+   "dual_memory_inhibition": [
+    {
+     "beta_f": 0.8,
+     "beta_s": 0.8
+    },
+    1.0
+   ],
+   "no_memory_inhibition": [
+    {
+     "beta_f": 0.0,
+     "beta_s": 0.0
+    },
+    1.0
+   ],
+   "dual_memory_inhibition_silenced": [
+    {
+     "beta_f": 0.8,
+     "beta_s": 0.8
+    },
+    0.0
+   ],
+   "no_memory_inhibition_silenced": [
+    {
+     "beta_f": 0.0,
+     "beta_s": 0.0
+    },
+    0.0
+   ]
+  },
+  "on": 200,
+  "off": 800
+ },
+ "runtime_seconds": 7.248455762863159,
+ "peak_rss_mb": 98.9609375,
+ "blas_threads": "1"
+}

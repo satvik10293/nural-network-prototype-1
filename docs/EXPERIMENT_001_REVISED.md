@@ -148,3 +148,21 @@ Secondary (descriptive, no decision weight): C vs C-v03, C vs C-noelig, forgetti
 ### Compute budget
 - Cap: 2 CPU-hours total.
 - If the measured pilot cost exceeds the cap, reduce test seeds to 10 and record the deviation.
+
+---
+
+## Deviations log (appended after the protocol was frozen; the text above is unchanged)
+
+- **DV1: proceeding past 001A = ITERATE.**
+  - 001A returned ITERATE: 15 of 186 gated checks failed.
+  - All failures are effect-size or linear-approximation failures:
+    - T5: history effect below 0.01 on seeds where the drive at x = 0.8 is weak or negative.
+    - T5b: dual history effect below 1e-3 on 2 seeds.
+    - T9: 48% deviation from the *linear* prediction at u_I = 0.1. It converges to the prediction as u_I → 0.
+  - There were no stability failures: T1–T4 and T10 all pass.
+  - The build instruction gates network learning on *unstable* dynamics only, so 001B was run anyway.
+  - The thresholds were not changed.
+- **DV2: implementation choices not fixed by the protocol.**
+  - The modulator is delivered once per trial, at the last go-window step.
+  - The replay buffer holds the last 64 trials per phase.
+  - These were fixed in code (commit f6bd820) before any official 001B run.

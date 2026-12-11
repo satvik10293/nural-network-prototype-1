@@ -1,0 +1,2606 @@
+{
+ "summary": {
+  "decision": "ITERATE",
+  "n_gated_checks": 186,
+  "n_failed": 15,
+  "failed": [
+   [
+    "B_fast_only",
+    12,
+    "T5_history_dependence"
+   ],
+   [
+    "B_fast_only",
+    13,
+    "T5_history_dependence"
+   ],
+   [
+    "B_fast_only",
+    14,
+    "T5_history_dependence"
+   ],
+   [
+    "B_fast_only",
+    15,
+    "T5_history_dependence"
+   ],
+   [
+    "C_dual",
+    12,
+    "T5_history_dependence"
+   ],
+   [
+    "C_dual",
+    13,
+    "T5_history_dependence"
+   ],
+   [
+    "C_dual",
+    14,
+    "T5_history_dependence"
+   ],
+   [
+    "C_dual",
+    15,
+    "T5_history_dependence"
+   ],
+   [
+    "E_dual_inhibition",
+    11,
+    "T9_memory_x_inhibition"
+   ],
+   [
+    "E_dual_inhibition",
+    12,
+    "T5_history_dependence"
+   ],
+   [
+    "E_dual_inhibition",
+    13,
+    "T5_history_dependence"
+   ],
+   [
+    "E_dual_inhibition",
+    14,
+    "T5_history_dependence"
+   ],
+   [
+    "E_dual_inhibition",
+    15,
+    "T5_history_dependence"
+   ],
+   [
+    "B_vs_C",
+    13,
+    "T5b_dual_specific_history"
+   ],
+   [
+    "B_vs_C",
+    15,
+    "T5b_dual_specific_history"
+   ]
+  ],
+  "cost_us_per_neuron_step": 21.253593200026444,
+  "plots": [
+   "trajectories_input_then_silence.png",
+   "trajectories_pulses.png",
+   "inhibition_response.png",
+   "bistability_latch.png"
+  ]
+ },
+ "results": [
+  {
+   "variant": "A_no_memory",
+   "seed": 11,
+   "test": "T1_zero_input",
+   "expected": "r stays at rest (|r-r_rest| < 1e-9)",
+   "measured": 0.0,
+   "passed": true
+  },
+  {
+   "variant": "A_no_memory",
+   "seed": 11,
+   "test": "T2_constant_input",
+   "expected": "converges; matches bisection fixed point within 1e-6",
+   "measured": {
+    "final_step_change": 0.0,
+    "fixed_point_error": 0.0,
+    "r_final": 0.26681248260553747
+   },
+   "passed": true
+  },
+  {
+   "variant": "A_no_memory",
+   "seed": 11,
+   "test": "T3_repeated_pulses",
+   "expected": "bounded, finite; per-pulse peaks recorded",
+   "measured": {
+    "pulse_peaks": [
+     0.26681248260553747,
+     0.26681248260553747,
+     0.26681248260553747,
+     0.26681248260553747,
+     0.26681248260553747,
+     0.26681248260553747,
+     0.26681248260553747,
+     0.26681248260553747,
+     0.26681248260553747,
+     0.26681248260553747
+    ],
+    "peak_change_first_to_last": 0.0
+   },
+   "passed": true
+  },
+  {
+   "variant": "A_no_memory",
+   "seed": 11,
+   "test": "T4_input_then_silence",
+   "expected": "finite recovery < 10*tau_s steps",
+   "measured": 0.0,
+   "passed": true
+  },
+  {
+   "variant": "A_no_memory",
+   "seed": 11,
+   "test": "T5_history_dependence",
+   "expected": "|dr| < 1e-12 (no memory)",
+   "measured": 0.0,
+   "passed": true
+  },
+  {
+   "variant": "A_no_memory",
+   "seed": 11,
+   "test": "T6_fast_decay",
+   "expected": "fitted tau_f within 2% of 4",
+   "measured": 4.000000000000003,
+   "passed": true
+  },
+  {
+   "variant": "A_no_memory",
+   "seed": 11,
+   "test": "T7_slow_decay",
+   "expected": "fitted late-tail tau_s within 5% of 24",
+   "measured": 24.000001591185917,
+   "passed": true
+  },
+  {
+   "variant": "A_no_memory",
+   "seed": 12,
+   "test": "T1_zero_input",
+   "expected": "r stays at rest (|r-r_rest| < 1e-9)",
+   "measured": 0.0,
+   "passed": true
+  },
+  {
+   "variant": "A_no_memory",
+   "seed": 12,
+   "test": "T2_constant_input",
+   "expected": "converges; matches bisection fixed point within 1e-6",
+   "measured": {
+    "final_step_change": 0.0,
+    "fixed_point_error": 1.3877787807814457e-17,
+    "r_final": 0.07094323175849683
+   },
+   "passed": true
+  },
+  {
+   "variant": "A_no_memory",
+   "seed": 12,
+   "test": "T3_repeated_pulses",
+   "expected": "bounded, finite; per-pulse peaks recorded",
+   "measured": {
+    "pulse_peaks": [
+     0.07094323175849683,
+     0.07094323175849683,
+     0.07094323175849683,
+     0.07094323175849683,
+     0.07094323175849683,
+     0.07094323175849683,
+     0.07094323175849683,
+     0.07094323175849683,
+     0.07094323175849683,
+     0.07094323175849683
+    ],
+    "peak_change_first_to_last": 0.0
+   },
+   "passed": true
+  },
+  {
+   "variant": "A_no_memory",
+   "seed": 12,
+   "test": "T4_input_then_silence",
+   "expected": "finite recovery < 10*tau_s steps",
+   "measured": 0.0,
+   "passed": true
+  },
+  {
+   "variant": "A_no_memory",
+   "seed": 12,
+   "test": "T5_history_dependence",
+   "expected": "|dr| < 1e-12 (no memory)",
+   "measured": 0.0,
+   "passed": true
+  },
+  {
+   "variant": "A_no_memory",
+   "seed": 12,
+   "test": "T6_fast_decay",
+   "expected": "fitted tau_f within 2% of 4",
+   "measured": 4.000000000000014,
+   "passed": true
+  },
+  {
+   "variant": "A_no_memory",
+   "seed": 12,
+   "test": "T7_slow_decay",
+   "expected": "fitted late-tail tau_s within 5% of 24",
+   "measured": 24.000001591183835,
+   "passed": true
+  },
+  {
+   "variant": "A_no_memory",
+   "seed": 13,
+   "test": "T1_zero_input",
+   "expected": "r stays at rest (|r-r_rest| < 1e-9)",
+   "measured": 0.0,
+   "passed": true
+  },
+  {
+   "variant": "A_no_memory",
+   "seed": 13,
+   "test": "T2_constant_input",
+   "expected": "converges; matches bisection fixed point within 1e-6",
+   "measured": {
+    "final_step_change": 0.0,
+    "fixed_point_error": 0.0,
+    "r_final": 0.08677616607018879
+   },
+   "passed": true
+  },
+  {
+   "variant": "A_no_memory",
+   "seed": 13,
+   "test": "T3_repeated_pulses",
+   "expected": "bounded, finite; per-pulse peaks recorded",
+   "measured": {
+    "pulse_peaks": [
+     0.08677616607018879,
+     0.08677616607018879,
+     0.08677616607018879,
+     0.08677616607018879,
+     0.08677616607018879,
+     0.08677616607018879,
+     0.08677616607018879,
+     0.08677616607018879,
+     0.08677616607018879,
+     0.08677616607018879
+    ],
+    "peak_change_first_to_last": 0.0
+   },
+   "passed": true
+  },
+  {
+   "variant": "A_no_memory",
+   "seed": 13,
+   "test": "T4_input_then_silence",
+   "expected": "finite recovery < 10*tau_s steps",
+   "measured": 0.0,
+   "passed": true
+  },
+  {
+   "variant": "A_no_memory",
+   "seed": 13,
+   "test": "T5_history_dependence",
+   "expected": "|dr| < 1e-12 (no memory)",
+   "measured": 0.0,
+   "passed": true
+  },
+  {
+   "variant": "A_no_memory",
+   "seed": 13,
+   "test": "T6_fast_decay",
+   "expected": "fitted tau_f within 2% of 4",
+   "measured": 3.9999999999999254,
+   "passed": true
+  },
+  {
+   "variant": "A_no_memory",
+   "seed": 13,
+   "test": "T7_slow_decay",
+   "expected": "fitted late-tail tau_s within 5% of 24",
+   "measured": 24.000001591185068,
+   "passed": true
+  },
+  {
+   "variant": "A_no_memory",
+   "seed": 14,
+   "test": "T1_zero_input",
+   "expected": "r stays at rest (|r-r_rest| < 1e-9)",
+   "measured": 0.0,
+   "passed": true
+  },
+  {
+   "variant": "A_no_memory",
+   "seed": 14,
+   "test": "T2_constant_input",
+   "expected": "converges; matches bisection fixed point within 1e-6",
+   "measured": {
+    "final_step_change": 0.0,
+    "fixed_point_error": 0.0,
+    "r_final": 0.06348460499039899
+   },
+   "passed": true
+  },
+  {
+   "variant": "A_no_memory",
+   "seed": 14,
+   "test": "T3_repeated_pulses",
+   "expected": "bounded, finite; per-pulse peaks recorded",
+   "measured": {
+    "pulse_peaks": [
+     0.06348460499039899,
+     0.06348460499039899,
+     0.06348460499039899,
+     0.06348460499039899,
+     0.06348460499039899,
+     0.06348460499039899,
+     0.06348460499039899,
+     0.06348460499039899,
+     0.06348460499039899,
+     0.06348460499039899
+    ],
+    "peak_change_first_to_last": 0.0
+   },
+   "passed": true
+  },
+  {
+   "variant": "A_no_memory",
+   "seed": 14,
+   "test": "T4_input_then_silence",
+   "expected": "finite recovery < 10*tau_s steps",
+   "measured": 0.0,
+   "passed": true
+  },
+  {
+   "variant": "A_no_memory",
+   "seed": 14,
+   "test": "T5_history_dependence",
+   "expected": "|dr| < 1e-12 (no memory)",
+   "measured": 0.0,
+   "passed": true
+  },
+  {
+   "variant": "A_no_memory",
+   "seed": 14,
+   "test": "T6_fast_decay",
+   "expected": "fitted tau_f within 2% of 4",
+   "measured": 3.9999999999999707,
+   "passed": true
+  },
+  {
+   "variant": "A_no_memory",
+   "seed": 14,
+   "test": "T7_slow_decay",
+   "expected": "fitted late-tail tau_s within 5% of 24",
+   "measured": 24.000001591183835,
+   "passed": true
+  },
+  {
+   "variant": "A_no_memory",
+   "seed": 15,
+   "test": "T1_zero_input",
+   "expected": "r stays at rest (|r-r_rest| < 1e-9)",
+   "measured": 0.0,
+   "passed": true
+  },
+  {
+   "variant": "A_no_memory",
+   "seed": 15,
+   "test": "T2_constant_input",
+   "expected": "converges; matches bisection fixed point within 1e-6",
+   "measured": {
+    "final_step_change": 0.0,
+    "fixed_point_error": 1.3877787807814457e-17,
+    "r_final": 0.09080922627182818
+   },
+   "passed": true
+  },
+  {
+   "variant": "A_no_memory",
+   "seed": 15,
+   "test": "T3_repeated_pulses",
+   "expected": "bounded, finite; per-pulse peaks recorded",
+   "measured": {
+    "pulse_peaks": [
+     0.09080922627182818,
+     0.09080922627182818,
+     0.09080922627182818,
+     0.09080922627182818,
+     0.09080922627182818,
+     0.09080922627182818,
+     0.09080922627182818,
+     0.09080922627182818,
+     0.09080922627182818,
+     0.09080922627182818
+    ],
+    "peak_change_first_to_last": 0.0
+   },
+   "passed": true
+  },
+  {
+   "variant": "A_no_memory",
+   "seed": 15,
+   "test": "T4_input_then_silence",
+   "expected": "finite recovery < 10*tau_s steps",
+   "measured": 0.0,
+   "passed": true
+  },
+  {
+   "variant": "A_no_memory",
+   "seed": 15,
+   "test": "T5_history_dependence",
+   "expected": "|dr| < 1e-12 (no memory)",
+   "measured": 0.0,
+   "passed": true
+  },
+  {
+   "variant": "A_no_memory",
+   "seed": 15,
+   "test": "T6_fast_decay",
+   "expected": "fitted tau_f within 2% of 4",
+   "measured": 3.9999999999999334,
+   "passed": true
+  },
+  {
+   "variant": "A_no_memory",
+   "seed": 15,
+   "test": "T7_slow_decay",
+   "expected": "fitted late-tail tau_s within 5% of 24",
+   "measured": 24.000001591177448,
+   "passed": true
+  },
+  {
+   "variant": "B_fast_only",
+   "seed": 11,
+   "test": "T1_zero_input",
+   "expected": "r stays at rest (|r-r_rest| < 1e-9)",
+   "measured": 0.0,
+   "passed": true
+  },
+  {
+   "variant": "B_fast_only",
+   "seed": 11,
+   "test": "T2_constant_input",
+   "expected": "converges; matches bisection fixed point within 1e-6",
+   "measured": {
+    "final_step_change": 0.0,
+    "fixed_point_error": 0.0,
+    "r_final": 0.3529362442215187
+   },
+   "passed": true
+  },
+  {
+   "variant": "B_fast_only",
+   "seed": 11,
+   "test": "T3_repeated_pulses",
+   "expected": "bounded, finite; per-pulse peaks recorded",
+   "measured": {
+    "pulse_peaks": [
+     0.3051861608512428,
+     0.3062501606345552,
+     0.3062713699739259,
+     0.3062717925420175,
+     0.30627180096104584,
+     0.3062718011287821,
+     0.30627180113212404,
+     0.30627180113219066,
+     0.30627180113219193,
+     0.30627180113219193
+    ],
+    "peak_change_first_to_last": 0.0010856402809491517
+   },
+   "passed": true
+  },
+  {
+   "variant": "B_fast_only",
+   "seed": 11,
+   "test": "T4_input_then_silence",
+   "expected": "finite recovery < 10*tau_s steps",
+   "measured": 7.0,
+   "passed": true
+  },
+  {
+   "variant": "B_fast_only",
+   "seed": 11,
+   "test": "T5_history_dependence",
+   "expected": "|dr| >= 0.01 (memory present)",
+   "measured": 0.010124179771310138,
+   "passed": true
+  },
+  {
+   "variant": "B_fast_only",
+   "seed": 11,
+   "test": "T6T7_realised_timescales",
+   "expected": "descriptive (feedback lengthens timescales)",
+   "measured": {
+    "fit_tau_Mf": 4.786614819077758,
+    "fit_tau_Ms_tail": 24.00002540790432,
+    "s_rest": 0.18000000000000005,
+    "s_beta": 0.14400000000000004,
+    "note": "beta_s=0: tau_eff~tau_f/(1-s beta_f) near rest"
+   },
+   "passed": true,
+   "descriptive": true
+  },
+  {
+   "variant": "B_fast_only",
+   "seed": 12,
+   "test": "T1_zero_input",
+   "expected": "r stays at rest (|r-r_rest| < 1e-9)",
+   "measured": 0.0,
+   "passed": true
+  },
+  {
+   "variant": "B_fast_only",
+   "seed": 12,
+   "test": "T2_constant_input",
+   "expected": "converges; matches bisection fixed point within 1e-6",
+   "measured": {
+    "final_step_change": 0.0,
+    "fixed_point_error": 1.3877787807814457e-17,
+    "r_final": 0.06760168836348203
+   },
+   "passed": true
+  },
+  {
+   "variant": "B_fast_only",
+   "seed": 12,
+   "test": "T3_repeated_pulses",
+   "expected": "bounded, finite; per-pulse peaks recorded",
+   "measured": {
+    "pulse_peaks": [
+     0.07094323175849683,
+     0.07084543960731063,
+     0.07084405782332413,
+     0.07084403828853507,
+     0.07084403801236244,
+     0.07084403800845807,
+     0.07084403800840286,
+     0.07084403800840208,
+     0.07084403800840208,
+     0.07084403800840208
+    ],
+    "peak_change_first_to_last": -9.919375009474762e-05
+   },
+   "passed": true
+  },
+  {
+   "variant": "B_fast_only",
+   "seed": 12,
+   "test": "T4_input_then_silence",
+   "expected": "finite recovery < 10*tau_s steps",
+   "measured": 0.0,
+   "passed": true
+  },
+  {
+   "variant": "B_fast_only",
+   "seed": 12,
+   "test": "T5_history_dependence",
+   "expected": "|dr| >= 0.01 (memory present)",
+   "measured": 0.0004160397491183021,
+   "passed": false
+  },
+  {
+   "variant": "B_fast_only",
+   "seed": 12,
+   "test": "T6T7_realised_timescales",
+   "expected": "descriptive (feedback lengthens timescales)",
+   "measured": {
+    "fit_tau_Mf": 4.761086697173555,
+    "fit_tau_Ms_tail": 24.000024168177035,
+    "s_rest": 0.18000000000000005,
+    "s_beta": 0.14400000000000004,
+    "note": "beta_s=0: tau_eff~tau_f/(1-s beta_f) near rest"
+   },
+   "passed": true,
+   "descriptive": true
+  },
+  {
+   "variant": "B_fast_only",
+   "seed": 13,
+   "test": "T1_zero_input",
+   "expected": "r stays at rest (|r-r_rest| < 1e-9)",
+   "measured": 0.0,
+   "passed": true
+  },
+  {
+   "variant": "B_fast_only",
+   "seed": 13,
+   "test": "T2_constant_input",
+   "expected": "converges; matches bisection fixed point within 1e-6",
+   "measured": {
+    "final_step_change": 0.0,
+    "fixed_point_error": 1.3877787807814457e-17,
+    "r_final": 0.08487784426783572
+   },
+   "passed": true
+  },
+  {
+   "variant": "B_fast_only",
+   "seed": 13,
+   "test": "T3_repeated_pulses",
+   "expected": "bounded, finite; per-pulse peaks recorded",
+   "measured": {
+    "pulse_peaks": [
+     0.08677616607018879,
+     0.08672204778587544,
+     0.08672125691349973,
+     0.08672124535321349,
+     0.08672124518423467,
+     0.08672124518176468,
+     0.08672124518172858,
+     0.08672124518172807,
+     0.08672124518172807,
+     0.08672124518172807
+    ],
+    "peak_change_first_to_last": -5.492088846072163e-05
+   },
+   "passed": true
+  },
+  {
+   "variant": "B_fast_only",
+   "seed": 13,
+   "test": "T4_input_then_silence",
+   "expected": "finite recovery < 10*tau_s steps",
+   "measured": 0.0,
+   "passed": true
+  },
+  {
+   "variant": "B_fast_only",
+   "seed": 13,
+   "test": "T5_history_dependence",
+   "expected": "|dr| >= 0.01 (memory present)",
+   "measured": 0.0002342938098764541,
+   "passed": false
+  },
+  {
+   "variant": "B_fast_only",
+   "seed": 13,
+   "test": "T6T7_realised_timescales",
+   "expected": "descriptive (feedback lengthens timescales)",
+   "measured": {
+    "fit_tau_Mf": 4.762551611487472,
+    "fit_tau_Ms_tail": 24.00002423928561,
+    "s_rest": 0.18000000000000005,
+    "s_beta": 0.14400000000000004,
+    "note": "beta_s=0: tau_eff~tau_f/(1-s beta_f) near rest"
+   },
+   "passed": true,
+   "descriptive": true
+  },
+  {
+   "variant": "B_fast_only",
+   "seed": 14,
+   "test": "T1_zero_input",
+   "expected": "r stays at rest (|r-r_rest| < 1e-9)",
+   "measured": 0.0,
+   "passed": true
+  },
+  {
+   "variant": "B_fast_only",
+   "seed": 14,
+   "test": "T2_constant_input",
+   "expected": "converges; matches bisection fixed point within 1e-6",
+   "measured": {
+    "final_step_change": 0.0,
+    "fixed_point_error": 0.0,
+    "r_final": 0.059762845987380075
+   },
+   "passed": true
+  },
+  {
+   "variant": "B_fast_only",
+   "seed": 14,
+   "test": "T3_repeated_pulses",
+   "expected": "bounded, finite; per-pulse peaks recorded",
+   "measured": {
+    "pulse_peaks": [
+     0.06348460499039897,
+     0.06337434455074954,
+     0.06337281152780079,
+     0.06337279019845585,
+     0.06337278990169232,
+     0.06337278989756333,
+     0.06337278989750589,
+     0.06337278989750507,
+     0.06337278989750507,
+     0.06337278989750507
+    ],
+    "peak_change_first_to_last": -0.00011181509289390212
+   },
+   "passed": true
+  },
+  {
+   "variant": "B_fast_only",
+   "seed": 14,
+   "test": "T4_input_then_silence",
+   "expected": "finite recovery < 10*tau_s steps",
+   "measured": 0.0,
+   "passed": true
+  },
+  {
+   "variant": "B_fast_only",
+   "seed": 14,
+   "test": "T5_history_dependence",
+   "expected": "|dr| >= 0.01 (memory present)",
+   "measured": 0.0004653410900706534,
+   "passed": false
+  },
+  {
+   "variant": "B_fast_only",
+   "seed": 14,
+   "test": "T6T7_realised_timescales",
+   "expected": "descriptive (feedback lengthens timescales)",
+   "measured": {
+    "fit_tau_Mf": 4.760425239729387,
+    "fit_tau_Ms_tail": 24.00002413619479,
+    "s_rest": 0.18000000000000005,
+    "s_beta": 0.14400000000000004,
+    "note": "beta_s=0: tau_eff~tau_f/(1-s beta_f) near rest"
+   },
+   "passed": true,
+   "descriptive": true
+  },
+  {
+   "variant": "B_fast_only",
+   "seed": 15,
+   "test": "T1_zero_input",
+   "expected": "r stays at rest (|r-r_rest| < 1e-9)",
+   "measured": 0.0,
+   "passed": true
+  },
+  {
+   "variant": "B_fast_only",
+   "seed": 15,
+   "test": "T2_constant_input",
+   "expected": "converges; matches bisection fixed point within 1e-6",
+   "measured": {
+    "final_step_change": 0.0,
+    "fixed_point_error": 0.0,
+    "r_final": 0.08942143572845743
+   },
+   "passed": true
+  },
+  {
+   "variant": "B_fast_only",
+   "seed": 15,
+   "test": "T3_repeated_pulses",
+   "expected": "bounded, finite; per-pulse peaks recorded",
+   "measured": {
+    "pulse_peaks": [
+     0.09080922627182818,
+     0.09076992741150705,
+     0.09076934823388218,
+     0.09076933969675198,
+     0.09076933957091361,
+     0.09076933956905875,
+     0.09076933956903141,
+     0.09076933956903102,
+     0.09076933956903102,
+     0.09076933956903102
+    ],
+    "peak_change_first_to_last": -3.988670279715667e-05
+   },
+   "passed": true
+  },
+  {
+   "variant": "B_fast_only",
+   "seed": 15,
+   "test": "T4_input_then_silence",
+   "expected": "finite recovery < 10*tau_s steps",
+   "measured": 0.0,
+   "passed": true
+  },
+  {
+   "variant": "B_fast_only",
+   "seed": 15,
+   "test": "T5_history_dependence",
+   "expected": "|dr| >= 0.01 (memory present)",
+   "measured": 0.0001709117679655897,
+   "passed": false
+  },
+  {
+   "variant": "B_fast_only",
+   "seed": 15,
+   "test": "T6T7_realised_timescales",
+   "expected": "descriptive (feedback lengthens timescales)",
+   "measured": {
+    "fit_tau_Mf": 4.762938517642039,
+    "fit_tau_Ms_tail": 24.000024258119286,
+    "s_rest": 0.18000000000000005,
+    "s_beta": 0.14400000000000004,
+    "note": "beta_s=0: tau_eff~tau_f/(1-s beta_f) near rest"
+   },
+   "passed": true,
+   "descriptive": true
+  },
+  {
+   "variant": "C_dual",
+   "seed": 11,
+   "test": "T1_zero_input",
+   "expected": "r stays at rest (|r-r_rest| < 1e-9)",
+   "measured": 0.0,
+   "passed": true
+  },
+  {
+   "variant": "C_dual",
+   "seed": 11,
+   "test": "T2_constant_input",
+   "expected": "converges; matches bisection fixed point within 1e-6",
+   "measured": {
+    "final_step_change": 0.0,
+    "fixed_point_error": 2.886579864025407e-15,
+    "r_final": 0.7355182017441688
+   },
+   "passed": true
+  },
+  {
+   "variant": "C_dual",
+   "seed": 11,
+   "test": "T3_repeated_pulses",
+   "expected": "bounded, finite; per-pulse peaks recorded",
+   "measured": {
+    "pulse_peaks": [
+     0.308022757315581,
+     0.3205461127875906,
+     0.32746860337963324,
+     0.3314387213086444,
+     0.3337144913487653,
+     0.335018010549066,
+     0.3357643271448308,
+     0.33619152477865555,
+     0.3364360249092734,
+     0.3365759508260593
+    ],
+    "peak_change_first_to_last": 0.028553193510478303
+   },
+   "passed": true
+  },
+  {
+   "variant": "C_dual",
+   "seed": 11,
+   "test": "T4_input_then_silence",
+   "expected": "finite recovery < 10*tau_s steps",
+   "measured": 78.0,
+   "passed": true
+  },
+  {
+   "variant": "C_dual",
+   "seed": 11,
+   "test": "T5_history_dependence",
+   "expected": "|dr| >= 0.01 (memory present)",
+   "measured": 0.136542135070658,
+   "passed": true
+  },
+  {
+   "variant": "C_dual",
+   "seed": 11,
+   "test": "T6T7_realised_timescales",
+   "expected": "descriptive (feedback lengthens timescales)",
+   "measured": {
+    "fit_tau_Mf": 11.225091018443262,
+    "fit_tau_Ms_tail": 30.393883888433777,
+    "s_rest": 0.17999999999999997,
+    "s_beta": 0.288,
+    "note": "beta_s=0: tau_eff~tau_f/(1-s beta_f) near rest"
+   },
+   "passed": true,
+   "descriptive": true
+  },
+  {
+   "variant": "C_dual",
+   "seed": 12,
+   "test": "T1_zero_input",
+   "expected": "r stays at rest (|r-r_rest| < 1e-9)",
+   "measured": 0.0,
+   "passed": true
+  },
+  {
+   "variant": "C_dual",
+   "seed": 12,
+   "test": "T2_constant_input",
+   "expected": "converges; matches bisection fixed point within 1e-6",
+   "measured": {
+    "final_step_change": 0.0,
+    "fixed_point_error": 2.7755575615628914e-17,
+    "r_final": 0.06364853995663511
+   },
+   "passed": true
+  },
+  {
+   "variant": "C_dual",
+   "seed": 12,
+   "test": "T3_repeated_pulses",
+   "expected": "bounded, finite; per-pulse peaks recorded",
+   "measured": {
+    "pulse_peaks": [
+     0.07094323175849683,
+     0.07032322221544848,
+     0.07003957556059068,
+     0.0698964005658109,
+     0.0698238714197974,
+     0.06978710431359111,
+     0.06976845992625279,
+     0.06975900390451154,
+     0.06975420761748652,
+     0.0697517747395989
+    ],
+    "peak_change_first_to_last": -0.0011914570188979318
+   },
+   "passed": true
+  },
+  {
+   "variant": "C_dual",
+   "seed": 12,
+   "test": "T4_input_then_silence",
+   "expected": "finite recovery < 10*tau_s steps",
+   "measured": 0.0,
+   "passed": true
+  },
+  {
+   "variant": "C_dual",
+   "seed": 12,
+   "test": "T5_history_dependence",
+   "expected": "|dr| >= 0.01 (memory present)",
+   "measured": 0.0034565974030672797,
+   "passed": false
+  },
+  {
+   "variant": "C_dual",
+   "seed": 12,
+   "test": "T6T7_realised_timescales",
+   "expected": "descriptive (feedback lengthens timescales)",
+   "measured": {
+    "fit_tau_Mf": 10.449917335962855,
+    "fit_tau_Ms_tail": 30.233908509449197,
+    "s_rest": 0.17999999999999997,
+    "s_beta": 0.288,
+    "note": "beta_s=0: tau_eff~tau_f/(1-s beta_f) near rest"
+   },
+   "passed": true,
+   "descriptive": true
+  },
+  {
+   "variant": "C_dual",
+   "seed": 13,
+   "test": "T1_zero_input",
+   "expected": "r stays at rest (|r-r_rest| < 1e-9)",
+   "measured": 0.0,
+   "passed": true
+  },
+  {
+   "variant": "C_dual",
+   "seed": 13,
+   "test": "T2_constant_input",
+   "expected": "converges; matches bisection fixed point within 1e-6",
+   "measured": {
+    "final_step_change": 0.0,
+    "fixed_point_error": 6.938893903907228e-17,
+    "r_final": 0.08242066144754083
+   },
+   "passed": true
+  },
+  {
+   "variant": "C_dual",
+   "seed": 13,
+   "test": "T3_repeated_pulses",
+   "expected": "bounded, finite; per-pulse peaks recorded",
+   "measured": {
+    "pulse_peaks": [
+     0.08677616607018875,
+     0.08643263736718992,
+     0.0862732861541655,
+     0.08619196986449562,
+     0.08615035536922816,
+     0.08612905158430641,
+     0.08611814392193129,
+     0.08611255872502549,
+     0.0861096987541342,
+     0.08610823424159145
+    ],
+    "peak_change_first_to_last": -0.0006679318285972985
+   },
+   "passed": true
+  },
+  {
+   "variant": "C_dual",
+   "seed": 13,
+   "test": "T4_input_then_silence",
+   "expected": "finite recovery < 10*tau_s steps",
+   "measured": 0.0,
+   "passed": true
+  },
+  {
+   "variant": "C_dual",
+   "seed": 13,
+   "test": "T5_history_dependence",
+   "expected": "|dr| >= 0.01 (memory present)",
+   "measured": 0.0020084577221006067,
+   "passed": false
+  },
+  {
+   "variant": "C_dual",
+   "seed": 13,
+   "test": "T6T7_realised_timescales",
+   "expected": "descriptive (feedback lengthens timescales)",
+   "measured": {
+    "fit_tau_Mf": 10.468424833264999,
+    "fit_tau_Ms_tail": 30.24028198786439,
+    "s_rest": 0.17999999999999997,
+    "s_beta": 0.288,
+    "note": "beta_s=0: tau_eff~tau_f/(1-s beta_f) near rest"
+   },
+   "passed": true,
+   "descriptive": true
+  },
+  {
+   "variant": "C_dual",
+   "seed": 14,
+   "test": "T1_zero_input",
+   "expected": "r stays at rest (|r-r_rest| < 1e-9)",
+   "measured": 0.0,
+   "passed": true
+  },
+  {
+   "variant": "C_dual",
+   "seed": 14,
+   "test": "T2_constant_input",
+   "expected": "converges; matches bisection fixed point within 1e-6",
+   "measured": {
+    "final_step_change": 0.0,
+    "fixed_point_error": 6.938893903907228e-18,
+    "r_final": 0.05553176362837962
+   },
+   "passed": true
+  },
+  {
+   "variant": "C_dual",
+   "seed": 14,
+   "test": "T3_repeated_pulses",
+   "expected": "bounded, finite; per-pulse peaks recorded",
+   "measured": {
+    "pulse_peaks": [
+     0.06348460499039897,
+     0.0627859610489139,
+     0.062468430853998176,
+     0.0623089687440683,
+     0.06222857137614224,
+     0.062188001356034014,
+     0.06216752045476434,
+     0.06215717894833519,
+     0.06215195661659177,
+     0.06214931926340473
+    ],
+    "peak_change_first_to_last": -0.0013352857269942411
+   },
+   "passed": true
+  },
+  {
+   "variant": "C_dual",
+   "seed": 14,
+   "test": "T4_input_then_silence",
+   "expected": "finite recovery < 10*tau_s steps",
+   "measured": 3.0,
+   "passed": true
+  },
+  {
+   "variant": "C_dual",
+   "seed": 14,
+   "test": "T5_history_dependence",
+   "expected": "|dr| >= 0.01 (memory present)",
+   "measured": 0.0038123161815719273,
+   "passed": false
+  },
+  {
+   "variant": "C_dual",
+   "seed": 14,
+   "test": "T6T7_realised_timescales",
+   "expected": "descriptive (feedback lengthens timescales)",
+   "measured": {
+    "fit_tau_Mf": 10.44173379789209,
+    "fit_tau_Ms_tail": 30.23111419684083,
+    "s_rest": 0.17999999999999997,
+    "s_beta": 0.288,
+    "note": "beta_s=0: tau_eff~tau_f/(1-s beta_f) near rest"
+   },
+   "passed": true,
+   "descriptive": true
+  },
+  {
+   "variant": "C_dual",
+   "seed": 15,
+   "test": "T1_zero_input",
+   "expected": "r stays at rest (|r-r_rest| < 1e-9)",
+   "measured": 0.0,
+   "passed": true
+  },
+  {
+   "variant": "C_dual",
+   "seed": 15,
+   "test": "T2_constant_input",
+   "expected": "converges; matches bisection fixed point within 1e-6",
+   "measured": {
+    "final_step_change": 0.0,
+    "fixed_point_error": 5.551115123125783e-17,
+    "r_final": 0.08758104102175501
+   },
+   "passed": true
+  },
+  {
+   "variant": "C_dual",
+   "seed": 15,
+   "test": "T3_repeated_pulses",
+   "expected": "bounded, finite; per-pulse peaks recorded",
+   "measured": {
+    "pulse_peaks": [
+     0.09080922627182812,
+     0.09055969364547224,
+     0.0904435376220611,
+     0.09038409828754253,
+     0.0903535999333563,
+     0.09033794735047998,
+     0.09032991321718652,
+     0.0903257892607497,
+     0.09032367236046861,
+     0.09032258570334725
+    ],
+    "peak_change_first_to_last": -0.00048664056848087
+   },
+   "passed": true
+  },
+  {
+   "variant": "C_dual",
+   "seed": 15,
+   "test": "T4_input_then_silence",
+   "expected": "finite recovery < 10*tau_s steps",
+   "measured": 0.0,
+   "passed": true
+  },
+  {
+   "variant": "C_dual",
+   "seed": 15,
+   "test": "T5_history_dependence",
+   "expected": "|dr| >= 0.01 (memory present)",
+   "measured": 0.0014773468161113634,
+   "passed": false
+  },
+  {
+   "variant": "C_dual",
+   "seed": 15,
+   "test": "T6T7_realised_timescales",
+   "expected": "descriptive (feedback lengthens timescales)",
+   "measured": {
+    "fit_tau_Mf": 10.473421739290178,
+    "fit_tau_Ms_tail": 30.24200989423281,
+    "s_rest": 0.17999999999999997,
+    "s_beta": 0.288,
+    "note": "beta_s=0: tau_eff~tau_f/(1-s beta_f) near rest"
+   },
+   "passed": true,
+   "descriptive": true
+  },
+  {
+   "variant": "D_inhibition_only",
+   "seed": 11,
+   "test": "T1_zero_input",
+   "expected": "r stays at rest (|r-r_rest| < 1e-9)",
+   "measured": 0.0,
+   "passed": true
+  },
+  {
+   "variant": "D_inhibition_only",
+   "seed": 11,
+   "test": "T2_constant_input",
+   "expected": "converges; matches bisection fixed point within 1e-6",
+   "measured": {
+    "final_step_change": 0.0,
+    "fixed_point_error": 0.0,
+    "r_final": 0.26681248260553747
+   },
+   "passed": true
+  },
+  {
+   "variant": "D_inhibition_only",
+   "seed": 11,
+   "test": "T3_repeated_pulses",
+   "expected": "bounded, finite; per-pulse peaks recorded",
+   "measured": {
+    "pulse_peaks": [
+     0.26681248260553747,
+     0.26681248260553747,
+     0.26681248260553747,
+     0.26681248260553747,
+     0.26681248260553747,
+     0.26681248260553747,
+     0.26681248260553747,
+     0.26681248260553747,
+     0.26681248260553747,
+     0.26681248260553747
+    ],
+    "peak_change_first_to_last": 0.0
+   },
+   "passed": true
+  },
+  {
+   "variant": "D_inhibition_only",
+   "seed": 11,
+   "test": "T4_input_then_silence",
+   "expected": "finite recovery < 10*tau_s steps",
+   "measured": 0.0,
+   "passed": true
+  },
+  {
+   "variant": "D_inhibition_only",
+   "seed": 11,
+   "test": "T5_history_dependence",
+   "expected": "|dr| < 1e-12 (no memory)",
+   "measured": 0.0,
+   "passed": true
+  },
+  {
+   "variant": "D_inhibition_only",
+   "seed": 11,
+   "test": "T6_fast_decay",
+   "expected": "fitted tau_f within 2% of 4",
+   "measured": 4.000000000000003,
+   "passed": true
+  },
+  {
+   "variant": "D_inhibition_only",
+   "seed": 11,
+   "test": "T7_slow_decay",
+   "expected": "fitted late-tail tau_s within 5% of 24",
+   "measured": 24.000001591185917,
+   "passed": true
+  },
+  {
+   "variant": "D_inhibition_only",
+   "seed": 11,
+   "test": "T8_controlled_inhibition",
+   "expected": "dr<0; |dr - linear prediction| <= 15%",
+   "measured": {
+    "u_I": 0.1,
+    "dr": -0.03726274835631621,
+    "predicted": -0.03912471634628145,
+    "rel_error": 0.04759058119388024,
+    "amplification_measured": 0.9524094188061197,
+    "amplification_predicted": 1.0
+   },
+   "passed": true
+  },
+  {
+   "variant": "D_inhibition_only",
+   "seed": 11,
+   "test": "T8_controlled_inhibition_large",
+   "expected": "dr < 0 (sign only)",
+   "measured": {
+    "u_I": 0.5,
+    "dr": -0.1487446039987247
+   },
+   "passed": true
+  },
+  {
+   "variant": "D_inhibition_only",
+   "seed": 12,
+   "test": "T1_zero_input",
+   "expected": "r stays at rest (|r-r_rest| < 1e-9)",
+   "measured": 0.0,
+   "passed": true
+  },
+  {
+   "variant": "D_inhibition_only",
+   "seed": 12,
+   "test": "T2_constant_input",
+   "expected": "converges; matches bisection fixed point within 1e-6",
+   "measured": {
+    "final_step_change": 0.0,
+    "fixed_point_error": 1.3877787807814457e-17,
+    "r_final": 0.07094323175849683
+   },
+   "passed": true
+  },
+  {
+   "variant": "D_inhibition_only",
+   "seed": 12,
+   "test": "T3_repeated_pulses",
+   "expected": "bounded, finite; per-pulse peaks recorded",
+   "measured": {
+    "pulse_peaks": [
+     0.07094323175849683,
+     0.07094323175849683,
+     0.07094323175849683,
+     0.07094323175849683,
+     0.07094323175849683,
+     0.07094323175849683,
+     0.07094323175849683,
+     0.07094323175849683,
+     0.07094323175849683,
+     0.07094323175849683
+    ],
+    "peak_change_first_to_last": 0.0
+   },
+   "passed": true
+  },
+  {
+   "variant": "D_inhibition_only",
+   "seed": 12,
+   "test": "T4_input_then_silence",
+   "expected": "finite recovery < 10*tau_s steps",
+   "measured": 0.0,
+   "passed": true
+  },
+  {
+   "variant": "D_inhibition_only",
+   "seed": 12,
+   "test": "T5_history_dependence",
+   "expected": "|dr| < 1e-12 (no memory)",
+   "measured": 0.0,
+   "passed": true
+  },
+  {
+   "variant": "D_inhibition_only",
+   "seed": 12,
+   "test": "T6_fast_decay",
+   "expected": "fitted tau_f within 2% of 4",
+   "measured": 4.000000000000014,
+   "passed": true
+  },
+  {
+   "variant": "D_inhibition_only",
+   "seed": 12,
+   "test": "T7_slow_decay",
+   "expected": "fitted late-tail tau_s within 5% of 24",
+   "measured": 24.000001591183835,
+   "passed": true
+  },
+  {
+   "variant": "D_inhibition_only",
+   "seed": 12,
+   "test": "T8_controlled_inhibition",
+   "expected": "dr<0; |dr - linear prediction| <= 15%",
+   "measured": {
+    "u_I": 0.1,
+    "dr": -0.01210315300905443,
+    "predicted": -0.01318205792523141,
+    "rel_error": 0.08184647058118887,
+    "amplification_measured": 0.9181535294188111,
+    "amplification_predicted": 1.0
+   },
+   "passed": true
+  },
+  {
+   "variant": "D_inhibition_only",
+   "seed": 12,
+   "test": "T8_controlled_inhibition_large",
+   "expected": "dr < 0 (sign only)",
+   "measured": {
+    "u_I": 0.5,
+    "dr": -0.043619344449879055
+   },
+   "passed": true
+  },
+  {
+   "variant": "D_inhibition_only",
+   "seed": 13,
+   "test": "T1_zero_input",
+   "expected": "r stays at rest (|r-r_rest| < 1e-9)",
+   "measured": 0.0,
+   "passed": true
+  },
+  {
+   "variant": "D_inhibition_only",
+   "seed": 13,
+   "test": "T2_constant_input",
+   "expected": "converges; matches bisection fixed point within 1e-6",
+   "measured": {
+    "final_step_change": 0.0,
+    "fixed_point_error": 0.0,
+    "r_final": 0.08677616607018879
+   },
+   "passed": true
+  },
+  {
+   "variant": "D_inhibition_only",
+   "seed": 13,
+   "test": "T3_repeated_pulses",
+   "expected": "bounded, finite; per-pulse peaks recorded",
+   "measured": {
+    "pulse_peaks": [
+     0.08677616607018879,
+     0.08677616607018879,
+     0.08677616607018879,
+     0.08677616607018879,
+     0.08677616607018879,
+     0.08677616607018879,
+     0.08677616607018879,
+     0.08677616607018879,
+     0.08677616607018879,
+     0.08677616607018879
+    ],
+    "peak_change_first_to_last": 0.0
+   },
+   "passed": true
+  },
+  {
+   "variant": "D_inhibition_only",
+   "seed": 13,
+   "test": "T4_input_then_silence",
+   "expected": "finite recovery < 10*tau_s steps",
+   "measured": 0.0,
+   "passed": true
+  },
+  {
+   "variant": "D_inhibition_only",
+   "seed": 13,
+   "test": "T5_history_dependence",
+   "expected": "|dr| < 1e-12 (no memory)",
+   "measured": 0.0,
+   "passed": true
+  },
+  {
+   "variant": "D_inhibition_only",
+   "seed": 13,
+   "test": "T6_fast_decay",
+   "expected": "fitted tau_f within 2% of 4",
+   "measured": 3.9999999999999254,
+   "passed": true
+  },
+  {
+   "variant": "D_inhibition_only",
+   "seed": 13,
+   "test": "T7_slow_decay",
+   "expected": "fitted late-tail tau_s within 5% of 24",
+   "measured": 24.000001591185068,
+   "passed": true
+  },
+  {
+   "variant": "D_inhibition_only",
+   "seed": 13,
+   "test": "T8_controlled_inhibition",
+   "expected": "dr<0; |dr - linear prediction| <= 15%",
+   "measured": {
+    "u_I": 0.1,
+    "dr": -0.014594442571140467,
+    "predicted": -0.01584921261446956,
+    "rel_error": 0.07916923533371927,
+    "amplification_measured": 0.9208307646662808,
+    "amplification_predicted": 1.0
+   },
+   "passed": true
+  },
+  {
+   "variant": "D_inhibition_only",
+   "seed": 13,
+   "test": "T8_controlled_inhibition_large",
+   "expected": "dr < 0 (sign only)",
+   "measured": {
+    "u_I": 0.5,
+    "dr": -0.05300029053627365
+   },
+   "passed": true
+  },
+  {
+   "variant": "D_inhibition_only",
+   "seed": 14,
+   "test": "T1_zero_input",
+   "expected": "r stays at rest (|r-r_rest| < 1e-9)",
+   "measured": 0.0,
+   "passed": true
+  },
+  {
+   "variant": "D_inhibition_only",
+   "seed": 14,
+   "test": "T2_constant_input",
+   "expected": "converges; matches bisection fixed point within 1e-6",
+   "measured": {
+    "final_step_change": 0.0,
+    "fixed_point_error": 0.0,
+    "r_final": 0.06348460499039899
+   },
+   "passed": true
+  },
+  {
+   "variant": "D_inhibition_only",
+   "seed": 14,
+   "test": "T3_repeated_pulses",
+   "expected": "bounded, finite; per-pulse peaks recorded",
+   "measured": {
+    "pulse_peaks": [
+     0.06348460499039899,
+     0.06348460499039899,
+     0.06348460499039899,
+     0.06348460499039899,
+     0.06348460499039899,
+     0.06348460499039899,
+     0.06348460499039899,
+     0.06348460499039899,
+     0.06348460499039899,
+     0.06348460499039899
+    ],
+    "peak_change_first_to_last": 0.0
+   },
+   "passed": true
+  },
+  {
+   "variant": "D_inhibition_only",
+   "seed": 14,
+   "test": "T4_input_then_silence",
+   "expected": "finite recovery < 10*tau_s steps",
+   "measured": 0.0,
+   "passed": true
+  },
+  {
+   "variant": "D_inhibition_only",
+   "seed": 14,
+   "test": "T5_history_dependence",
+   "expected": "|dr| < 1e-12 (no memory)",
+   "measured": 0.0,
+   "passed": true
+  },
+  {
+   "variant": "D_inhibition_only",
+   "seed": 14,
+   "test": "T6_fast_decay",
+   "expected": "fitted tau_f within 2% of 4",
+   "measured": 3.9999999999999707,
+   "passed": true
+  },
+  {
+   "variant": "D_inhibition_only",
+   "seed": 14,
+   "test": "T7_slow_decay",
+   "expected": "fitted late-tail tau_s within 5% of 24",
+   "measured": 24.000001591183835,
+   "passed": true
+  },
+  {
+   "variant": "D_inhibition_only",
+   "seed": 14,
+   "test": "T8_controlled_inhibition",
+   "expected": "dr<0; |dr - linear prediction| <= 15%",
+   "measured": {
+    "u_I": 0.1,
+    "dr": -0.010902704196022503,
+    "predicted": -0.0118908619839224,
+    "rel_error": 0.08310228385763636,
+    "amplification_measured": 0.9168977161423636,
+    "amplification_predicted": 1.0
+   },
+   "passed": true
+  },
+  {
+   "variant": "D_inhibition_only",
+   "seed": 14,
+   "test": "T8_controlled_inhibition_large",
+   "expected": "dr < 0 (sign only)",
+   "measured": {
+    "u_I": 0.5,
+    "dr": -0.039153519367038765
+   },
+   "passed": true
+  },
+  {
+   "variant": "D_inhibition_only",
+   "seed": 15,
+   "test": "T1_zero_input",
+   "expected": "r stays at rest (|r-r_rest| < 1e-9)",
+   "measured": 0.0,
+   "passed": true
+  },
+  {
+   "variant": "D_inhibition_only",
+   "seed": 15,
+   "test": "T2_constant_input",
+   "expected": "converges; matches bisection fixed point within 1e-6",
+   "measured": {
+    "final_step_change": 0.0,
+    "fixed_point_error": 1.3877787807814457e-17,
+    "r_final": 0.09080922627182818
+   },
+   "passed": true
+  },
+  {
+   "variant": "D_inhibition_only",
+   "seed": 15,
+   "test": "T3_repeated_pulses",
+   "expected": "bounded, finite; per-pulse peaks recorded",
+   "measured": {
+    "pulse_peaks": [
+     0.09080922627182818,
+     0.09080922627182818,
+     0.09080922627182818,
+     0.09080922627182818,
+     0.09080922627182818,
+     0.09080922627182818,
+     0.09080922627182818,
+     0.09080922627182818,
+     0.09080922627182818,
+     0.09080922627182818
+    ],
+    "peak_change_first_to_last": 0.0
+   },
+   "passed": true
+  },
+  {
+   "variant": "D_inhibition_only",
+   "seed": 15,
+   "test": "T4_input_then_silence",
+   "expected": "finite recovery < 10*tau_s steps",
+   "measured": 0.0,
+   "passed": true
+  },
+  {
+   "variant": "D_inhibition_only",
+   "seed": 15,
+   "test": "T5_history_dependence",
+   "expected": "|dr| < 1e-12 (no memory)",
+   "measured": 0.0,
+   "passed": true
+  },
+  {
+   "variant": "D_inhibition_only",
+   "seed": 15,
+   "test": "T6_fast_decay",
+   "expected": "fitted tau_f within 2% of 4",
+   "measured": 3.9999999999999334,
+   "passed": true
+  },
+  {
+   "variant": "D_inhibition_only",
+   "seed": 15,
+   "test": "T7_slow_decay",
+   "expected": "fitted late-tail tau_s within 5% of 24",
+   "measured": 24.000001591177448,
+   "passed": true
+  },
+  {
+   "variant": "D_inhibition_only",
+   "seed": 15,
+   "test": "T8_controlled_inhibition",
+   "expected": "dr<0; |dr - linear prediction| <= 15%",
+   "measured": {
+    "u_I": 0.1,
+    "dr": -0.015216595812763828,
+    "predicted": -0.01651258213914802,
+    "rel_error": 0.07848477696965814,
+    "amplification_measured": 0.9215152230303418,
+    "amplification_predicted": 1.0
+   },
+   "passed": true
+  },
+  {
+   "variant": "D_inhibition_only",
+   "seed": 15,
+   "test": "T8_controlled_inhibition_large",
+   "expected": "dr < 0 (sign only)",
+   "measured": {
+    "u_I": 0.5,
+    "dr": -0.05536796622111007
+   },
+   "passed": true
+  },
+  {
+   "variant": "E_dual_inhibition",
+   "seed": 11,
+   "test": "T1_zero_input",
+   "expected": "r stays at rest (|r-r_rest| < 1e-9)",
+   "measured": 0.0,
+   "passed": true
+  },
+  {
+   "variant": "E_dual_inhibition",
+   "seed": 11,
+   "test": "T2_constant_input",
+   "expected": "converges; matches bisection fixed point within 1e-6",
+   "measured": {
+    "final_step_change": 0.0,
+    "fixed_point_error": 2.886579864025407e-15,
+    "r_final": 0.7355182017441688
+   },
+   "passed": true
+  },
+  {
+   "variant": "E_dual_inhibition",
+   "seed": 11,
+   "test": "T3_repeated_pulses",
+   "expected": "bounded, finite; per-pulse peaks recorded",
+   "measured": {
+    "pulse_peaks": [
+     0.308022757315581,
+     0.3205461127875906,
+     0.32746860337963324,
+     0.3314387213086444,
+     0.3337144913487653,
+     0.335018010549066,
+     0.3357643271448308,
+     0.33619152477865555,
+     0.3364360249092734,
+     0.3365759508260593
+    ],
+    "peak_change_first_to_last": 0.028553193510478303
+   },
+   "passed": true
+  },
+  {
+   "variant": "E_dual_inhibition",
+   "seed": 11,
+   "test": "T4_input_then_silence",
+   "expected": "finite recovery < 10*tau_s steps",
+   "measured": 78.0,
+   "passed": true
+  },
+  {
+   "variant": "E_dual_inhibition",
+   "seed": 11,
+   "test": "T5_history_dependence",
+   "expected": "|dr| >= 0.01 (memory present)",
+   "measured": 0.136542135070658,
+   "passed": true
+  },
+  {
+   "variant": "E_dual_inhibition",
+   "seed": 11,
+   "test": "T6T7_realised_timescales",
+   "expected": "descriptive (feedback lengthens timescales)",
+   "measured": {
+    "fit_tau_Mf": 11.225091018443262,
+    "fit_tau_Ms_tail": 30.393883888433777,
+    "s_rest": 0.17999999999999997,
+    "s_beta": 0.288,
+    "note": "beta_s=0: tau_eff~tau_f/(1-s beta_f) near rest"
+   },
+   "passed": true,
+   "descriptive": true
+  },
+  {
+   "variant": "E_dual_inhibition",
+   "seed": 11,
+   "test": "T9_memory_x_inhibition",
+   "expected": "dr<0; |dr - linear prediction| <= 15%",
+   "measured": {
+    "u_I": 0.1,
+    "dr": -0.15290860070878443,
+    "predicted": -0.10306281096055592,
+    "rel_error": 0.4836447723835655,
+    "amplification_measured": 3.9301823837241163,
+    "amplification_predicted": 2.6490049753688947
+   },
+   "passed": false
+  },
+  {
+   "variant": "E_dual_inhibition",
+   "seed": 11,
+   "test": "T9_memory_x_inhibition_large",
+   "expected": "dr < 0 (sign only)",
+   "measured": {
+    "u_I": 0.5,
+    "dr": -0.6079506569321123
+   },
+   "passed": true
+  },
+  {
+   "variant": "E_dual_inhibition",
+   "seed": 12,
+   "test": "T1_zero_input",
+   "expected": "r stays at rest (|r-r_rest| < 1e-9)",
+   "measured": 0.0,
+   "passed": true
+  },
+  {
+   "variant": "E_dual_inhibition",
+   "seed": 12,
+   "test": "T2_constant_input",
+   "expected": "converges; matches bisection fixed point within 1e-6",
+   "measured": {
+    "final_step_change": 0.0,
+    "fixed_point_error": 2.7755575615628914e-17,
+    "r_final": 0.06364853995663511
+   },
+   "passed": true
+  },
+  {
+   "variant": "E_dual_inhibition",
+   "seed": 12,
+   "test": "T3_repeated_pulses",
+   "expected": "bounded, finite; per-pulse peaks recorded",
+   "measured": {
+    "pulse_peaks": [
+     0.07094323175849683,
+     0.07032322221544848,
+     0.07003957556059068,
+     0.0698964005658109,
+     0.0698238714197974,
+     0.06978710431359111,
+     0.06976845992625279,
+     0.06975900390451154,
+     0.06975420761748652,
+     0.0697517747395989
+    ],
+    "peak_change_first_to_last": -0.0011914570188979318
+   },
+   "passed": true
+  },
+  {
+   "variant": "E_dual_inhibition",
+   "seed": 12,
+   "test": "T4_input_then_silence",
+   "expected": "finite recovery < 10*tau_s steps",
+   "measured": 0.0,
+   "passed": true
+  },
+  {
+   "variant": "E_dual_inhibition",
+   "seed": 12,
+   "test": "T5_history_dependence",
+   "expected": "|dr| >= 0.01 (memory present)",
+   "measured": 0.0034565974030672797,
+   "passed": false
+  },
+  {
+   "variant": "E_dual_inhibition",
+   "seed": 12,
+   "test": "T6T7_realised_timescales",
+   "expected": "descriptive (feedback lengthens timescales)",
+   "measured": {
+    "fit_tau_Mf": 10.449917335962855,
+    "fit_tau_Ms_tail": 30.233908509449197,
+    "s_rest": 0.17999999999999997,
+    "s_beta": 0.288,
+    "note": "beta_s=0: tau_eff~tau_f/(1-s beta_f) near rest"
+   },
+   "passed": true,
+   "descriptive": true
+  },
+  {
+   "variant": "E_dual_inhibition",
+   "seed": 12,
+   "test": "T9_memory_x_inhibition",
+   "expected": "dr<0; |dr - linear prediction| <= 15%",
+   "measured": {
+    "u_I": 0.1,
+    "dr": -0.01296281062500846,
+    "predicted": -0.014728349001732269,
+    "rel_error": 0.11987347505929931,
+    "amplification_measured": 1.0875314949408361,
+    "amplification_predicted": 1.2356535840277163
+   },
+   "passed": true
+  },
+  {
+   "variant": "E_dual_inhibition",
+   "seed": 12,
+   "test": "T9_memory_x_inhibition_large",
+   "expected": "dr < 0 (sign only)",
+   "measured": {
+    "u_I": 0.5,
+    "dr": -0.04227271781744822
+   },
+   "passed": true
+  },
+  {
+   "variant": "E_dual_inhibition",
+   "seed": 13,
+   "test": "T1_zero_input",
+   "expected": "r stays at rest (|r-r_rest| < 1e-9)",
+   "measured": 0.0,
+   "passed": true
+  },
+  {
+   "variant": "E_dual_inhibition",
+   "seed": 13,
+   "test": "T2_constant_input",
+   "expected": "converges; matches bisection fixed point within 1e-6",
+   "measured": {
+    "final_step_change": 0.0,
+    "fixed_point_error": 6.938893903907228e-17,
+    "r_final": 0.08242066144754083
+   },
+   "passed": true
+  },
+  {
+   "variant": "E_dual_inhibition",
+   "seed": 13,
+   "test": "T3_repeated_pulses",
+   "expected": "bounded, finite; per-pulse peaks recorded",
+   "measured": {
+    "pulse_peaks": [
+     0.08677616607018875,
+     0.08643263736718992,
+     0.0862732861541655,
+     0.08619196986449562,
+     0.08615035536922816,
+     0.08612905158430641,
+     0.08611814392193129,
+     0.08611255872502549,
+     0.0861096987541342,
+     0.08610823424159145
+    ],
+    "peak_change_first_to_last": -0.0006679318285972985
+   },
+   "passed": true
+  },
+  {
+   "variant": "E_dual_inhibition",
+   "seed": 13,
+   "test": "T4_input_then_silence",
+   "expected": "finite recovery < 10*tau_s steps",
+   "measured": 0.0,
+   "passed": true
+  },
+  {
+   "variant": "E_dual_inhibition",
+   "seed": 13,
+   "test": "T5_history_dependence",
+   "expected": "|dr| >= 0.01 (memory present)",
+   "measured": 0.0020084577221006067,
+   "passed": false
+  },
+  {
+   "variant": "E_dual_inhibition",
+   "seed": 13,
+   "test": "T6T7_realised_timescales",
+   "expected": "descriptive (feedback lengthens timescales)",
+   "measured": {
+    "fit_tau_Mf": 10.468424833264999,
+    "fit_tau_Ms_tail": 30.24028198786439,
+    "s_rest": 0.17999999999999997,
+    "s_beta": 0.288,
+    "note": "beta_s=0: tau_eff~tau_f/(1-s beta_f) near rest"
+   },
+   "passed": true,
+   "descriptive": true
+  },
+  {
+   "variant": "E_dual_inhibition",
+   "seed": 13,
+   "test": "T9_memory_x_inhibition",
+   "expected": "dr<0; |dr - linear prediction| <= 15%",
+   "measured": {
+    "u_I": 0.1,
+    "dr": -0.017382151211669,
+    "predicted": -0.019954694704294777,
+    "rel_error": 0.12891921077961158,
+    "amplification_measured": 1.1491952086070925,
+    "amplification_predicted": 1.3192751152687165
+   },
+   "passed": true
+  },
+  {
+   "variant": "E_dual_inhibition",
+   "seed": 13,
+   "test": "T9_memory_x_inhibition_large",
+   "expected": "dr < 0 (sign only)",
+   "measured": {
+    "u_I": 0.5,
+    "dr": -0.05549803713949304
+   },
+   "passed": true
+  },
+  {
+   "variant": "E_dual_inhibition",
+   "seed": 14,
+   "test": "T1_zero_input",
+   "expected": "r stays at rest (|r-r_rest| < 1e-9)",
+   "measured": 0.0,
+   "passed": true
+  },
+  {
+   "variant": "E_dual_inhibition",
+   "seed": 14,
+   "test": "T2_constant_input",
+   "expected": "converges; matches bisection fixed point within 1e-6",
+   "measured": {
+    "final_step_change": 0.0,
+    "fixed_point_error": 6.938893903907228e-18,
+    "r_final": 0.05553176362837962
+   },
+   "passed": true
+  },
+  {
+   "variant": "E_dual_inhibition",
+   "seed": 14,
+   "test": "T3_repeated_pulses",
+   "expected": "bounded, finite; per-pulse peaks recorded",
+   "measured": {
+    "pulse_peaks": [
+     0.06348460499039897,
+     0.0627859610489139,
+     0.062468430853998176,
+     0.0623089687440683,
+     0.06222857137614224,
+     0.062188001356034014,
+     0.06216752045476434,
+     0.06215717894833519,
+     0.06215195661659177,
+     0.06214931926340473
+    ],
+    "peak_change_first_to_last": -0.0013352857269942411
+   },
+   "passed": true
+  },
+  {
+   "variant": "E_dual_inhibition",
+   "seed": 14,
+   "test": "T4_input_then_silence",
+   "expected": "finite recovery < 10*tau_s steps",
+   "measured": 3.0,
+   "passed": true
+  },
+  {
+   "variant": "E_dual_inhibition",
+   "seed": 14,
+   "test": "T5_history_dependence",
+   "expected": "|dr| >= 0.01 (memory present)",
+   "measured": 0.0038123161815719273,
+   "passed": false
+  },
+  {
+   "variant": "E_dual_inhibition",
+   "seed": 14,
+   "test": "T6T7_realised_timescales",
+   "expected": "descriptive (feedback lengthens timescales)",
+   "measured": {
+    "fit_tau_Mf": 10.44173379789209,
+    "fit_tau_Ms_tail": 30.23111419684083,
+    "s_rest": 0.17999999999999997,
+    "s_beta": 0.288,
+    "note": "beta_s=0: tau_eff~tau_f/(1-s beta_f) near rest"
+   },
+   "passed": true,
+   "descriptive": true
+  },
+  {
+   "variant": "E_dual_inhibition",
+   "seed": 14,
+   "test": "T9_memory_x_inhibition",
+   "expected": "dr<0; |dr - linear prediction| <= 15%",
+   "measured": {
+    "u_I": 0.1,
+    "dr": -0.011141020717516208,
+    "predicted": -0.012605167477544327,
+    "rel_error": 0.11615448685124152,
+    "amplification_measured": 1.0621018446290178,
+    "amplification_predicted": 1.2016826796407092
+   },
+   "passed": true
+  },
+  {
+   "variant": "E_dual_inhibition",
+   "seed": 14,
+   "test": "T9_memory_x_inhibition_large",
+   "expected": "dr < 0 (sign only)",
+   "measured": {
+    "u_I": 0.5,
+    "dr": -0.03665886880581437
+   },
+   "passed": true
+  },
+  {
+   "variant": "E_dual_inhibition",
+   "seed": 15,
+   "test": "T1_zero_input",
+   "expected": "r stays at rest (|r-r_rest| < 1e-9)",
+   "measured": 0.0,
+   "passed": true
+  },
+  {
+   "variant": "E_dual_inhibition",
+   "seed": 15,
+   "test": "T2_constant_input",
+   "expected": "converges; matches bisection fixed point within 1e-6",
+   "measured": {
+    "final_step_change": 0.0,
+    "fixed_point_error": 5.551115123125783e-17,
+    "r_final": 0.08758104102175501
+   },
+   "passed": true
+  },
+  {
+   "variant": "E_dual_inhibition",
+   "seed": 15,
+   "test": "T3_repeated_pulses",
+   "expected": "bounded, finite; per-pulse peaks recorded",
+   "measured": {
+    "pulse_peaks": [
+     0.09080922627182812,
+     0.09055969364547224,
+     0.0904435376220611,
+     0.09038409828754253,
+     0.0903535999333563,
+     0.09033794735047998,
+     0.09032991321718652,
+     0.0903257892607497,
+     0.09032367236046861,
+     0.09032258570334725
+    ],
+    "peak_change_first_to_last": -0.00048664056848087
+   },
+   "passed": true
+  },
+  {
+   "variant": "E_dual_inhibition",
+   "seed": 15,
+   "test": "T4_input_then_silence",
+   "expected": "finite recovery < 10*tau_s steps",
+   "measured": 0.0,
+   "passed": true
+  },
+  {
+   "variant": "E_dual_inhibition",
+   "seed": 15,
+   "test": "T5_history_dependence",
+   "expected": "|dr| >= 0.01 (memory present)",
+   "measured": 0.0014773468161113634,
+   "passed": false
+  },
+  {
+   "variant": "E_dual_inhibition",
+   "seed": 15,
+   "test": "T6T7_realised_timescales",
+   "expected": "descriptive (feedback lengthens timescales)",
+   "measured": {
+    "fit_tau_Mf": 10.473421739290178,
+    "fit_tau_Ms_tail": 30.24200989423281,
+    "s_rest": 0.17999999999999997,
+    "s_beta": 0.288,
+    "note": "beta_s=0: tau_eff~tau_f/(1-s beta_f) near rest"
+   },
+   "passed": true,
+   "descriptive": true
+  },
+  {
+   "variant": "E_dual_inhibition",
+   "seed": 15,
+   "test": "T9_memory_x_inhibition",
+   "expected": "dr<0; |dr - linear prediction| <= 15%",
+   "measured": {
+    "u_I": 0.1,
+    "dr": -0.018649028902017778,
+    "predicted": -0.021473088159064967,
+    "rel_error": 0.13151621397572474,
+    "amplification_measured": 1.1668682484565598,
+    "amplification_predicted": 1.3435694105450395
+   },
+   "passed": true
+  },
+  {
+   "variant": "E_dual_inhibition",
+   "seed": 15,
+   "test": "T9_memory_x_inhibition_large",
+   "expected": "dr < 0 (sign only)",
+   "measured": {
+    "u_I": 0.5,
+    "dr": -0.05919190429040906
+   },
+   "passed": true
+  },
+  {
+   "variant": "B_vs_C",
+   "seed": 11,
+   "test": "T5b_dual_specific_history",
+   "expected": "fast-only |dr| < 1e-6; dual |dr| >= 1e-3",
+   "measured": {
+    "amplitude": 0.004017521736916541,
+    "fast_only_dr": 0.0,
+    "dual_dr": 0.051306214668312644
+   },
+   "passed": true
+  },
+  {
+   "variant": "B_vs_C",
+   "seed": 12,
+   "test": "T5b_dual_specific_history",
+   "expected": "fast-only |dr| < 1e-6; dual |dr| >= 1e-3",
+   "measured": {
+    "amplitude": 0.0018187251996750935,
+    "fast_only_dr": 0.0,
+    "dual_dr": 0.00153607169883975
+   },
+   "passed": true
+  },
+  {
+   "variant": "B_vs_C",
+   "seed": 13,
+   "test": "T5b_dual_specific_history",
+   "expected": "fast-only |dr| < 1e-6; dual |dr| >= 1e-3",
+   "measured": {
+    "amplitude": 0.0017779531027780613,
+    "fast_only_dr": 0.0,
+    "dual_dr": 0.0008825222007785016
+   },
+   "passed": false
+  },
+  {
+   "variant": "B_vs_C",
+   "seed": 14,
+   "test": "T5b_dual_specific_history",
+   "expected": "fast-only |dr| < 1e-6; dual |dr| >= 1e-3",
+   "measured": {
+    "amplitude": 0.0014391443369769449,
+    "fast_only_dr": 0.0,
+    "dual_dr": 0.0017027411665479567
+   },
+   "passed": true
+  },
+  {
+   "variant": "B_vs_C",
+   "seed": 15,
+   "test": "T5b_dual_specific_history",
+   "expected": "fast-only |dr| < 1e-6; dual |dr| >= 1e-3",
+   "measured": {
+    "amplitude": 0.0018988562634616717,
+    "fast_only_dr": 0.0,
+    "dual_dr": 0.0006472061797412887
+   },
+   "passed": false
+  },
+  {
+   "variant": "extremes",
+   "seed": null,
+   "test": "T10_extreme_parameters",
+   "expected": "finite; r, M_f, M_s, I in [0,1]",
+   "measured": {
+    "params": {
+     "T": 0.05,
+     "tau_f": 1.01,
+     "tau_s": 2.01,
+     "g_I": 0.0,
+     "beta_total": 0.2
+    },
+    "r_min": 0.10000000000000006,
+    "r_max": 0.10000000000000006
+   },
+   "passed": true
+  },
+  {
+   "variant": "extremes",
+   "seed": null,
+   "test": "T10_extreme_parameters",
+   "expected": "finite; r, M_f, M_s, I in [0,1]",
+   "measured": {
+    "params": {
+     "T": 0.05,
+     "tau_f": 1.01,
+     "tau_s": 2.01,
+     "g_I": 1.0,
+     "beta_total": 0.2
+    },
+    "r_min": 1.0435251823852694e-08,
+    "r_max": 0.9983541252913039
+   },
+   "passed": true
+  },
+  {
+   "variant": "extremes",
+   "seed": null,
+   "test": "T10_extreme_parameters",
+   "expected": "finite; r, M_f, M_s, I in [0,1]",
+   "measured": {
+    "params": {
+     "T": 0.05,
+     "tau_f": 1.01,
+     "tau_s": 2000.0,
+     "g_I": 0.0,
+     "beta_total": 0.2
+    },
+    "r_min": 0.10000000000000006,
+    "r_max": 0.999955689183247
+   },
+   "passed": true
+  },
+  {
+   "variant": "extremes",
+   "seed": null,
+   "test": "T10_extreme_parameters",
+   "expected": "finite; r, M_f, M_s, I in [0,1]",
+   "measured": {
+    "params": {
+     "T": 0.05,
+     "tau_f": 1.01,
+     "tau_s": 2000.0,
+     "g_I": 1.0,
+     "beta_total": 0.2
+    },
+    "r_min": 5.3216416512539044e-09,
+    "r_max": 0.10000000000000006
+   },
+   "passed": true
+  },
+  {
+   "variant": "extremes",
+   "seed": null,
+   "test": "T10_extreme_parameters",
+   "expected": "finite; r, M_f, M_s, I in [0,1]",
+   "measured": {
+    "params": {
+     "T": 0.05,
+     "tau_f": 50.0,
+     "tau_s": 51.0,
+     "g_I": 0.0,
+     "beta_total": 0.2
+    },
+    "r_min": 4.845390363228454e-06,
+    "r_max": 0.10000000000000006
+   },
+   "passed": true
+  },
+  {
+   "variant": "extremes",
+   "seed": null,
+   "test": "T10_extreme_parameters",
+   "expected": "finite; r, M_f, M_s, I in [0,1]",
+   "measured": {
+    "params": {
+     "T": 0.05,
+     "tau_f": 50.0,
+     "tau_s": 51.0,
+     "g_I": 1.0,
+     "beta_total": 0.2
+    },
+    "r_min": 1.0328507150497139e-08,
+    "r_max": 0.9750122737616387
+   },
+   "passed": true
+  },
+  {
+   "variant": "extremes",
+   "seed": null,
+   "test": "T10_extreme_parameters",
+   "expected": "finite; r, M_f, M_s, I in [0,1]",
+   "measured": {
+    "params": {
+     "T": 0.05,
+     "tau_f": 50.0,
+     "tau_s": 2000.0,
+     "g_I": 0.0,
+     "beta_total": 0.2
+    },
+    "r_min": 5.598701028567555e-06,
+    "r_max": 0.10000000000000006
+   },
+   "passed": true
+  },
+  {
+   "variant": "extremes",
+   "seed": null,
+   "test": "T10_extreme_parameters",
+   "expected": "finite; r, M_f, M_s, I in [0,1]",
+   "measured": {
+    "params": {
+     "T": 0.05,
+     "tau_f": 50.0,
+     "tau_s": 2000.0,
+     "g_I": 1.0,
+     "beta_total": 0.2
+    },
+    "r_min": 9.87062077998778e-09,
+    "r_max": 0.9827676978529125
+   },
+   "passed": true
+  },
+  {
+   "variant": "extremes",
+   "seed": null,
+   "test": "T10_extreme_parameters",
+   "expected": "finite; r, M_f, M_s, I in [0,1]",
+   "measured": {
+    "params": {
+     "T": 5.0,
+     "tau_f": 1.01,
+     "tau_s": 2.01,
+     "g_I": 0.0,
+     "beta_total": 20.0
+    },
+    "r_min": 0.10000000000000003,
+    "r_max": 0.11497145830069384
+   },
+   "passed": true
+  },
+  {
+   "variant": "extremes",
+   "seed": null,
+   "test": "T10_extreme_parameters",
+   "expected": "finite; r, M_f, M_s, I in [0,1]",
+   "measured": {
+    "params": {
+     "T": 5.0,
+     "tau_f": 1.01,
+     "tau_s": 2.01,
+     "g_I": 1.0,
+     "beta_total": 20.0
+    },
+    "r_min": 0.07149889588781458,
+    "r_max": 0.10000000000000003
+   },
+   "passed": true
+  },
+  {
+   "variant": "extremes",
+   "seed": null,
+   "test": "T10_extreme_parameters",
+   "expected": "finite; r, M_f, M_s, I in [0,1]",
+   "measured": {
+    "params": {
+     "T": 5.0,
+     "tau_f": 1.01,
+     "tau_s": 2000.0,
+     "g_I": 0.0,
+     "beta_total": 20.0
+    },
+    "r_min": 0.10000000000000003,
+    "r_max": 0.10000000000000003
+   },
+   "passed": true
+  },
+  {
+   "variant": "extremes",
+   "seed": null,
+   "test": "T10_extreme_parameters",
+   "expected": "finite; r, M_f, M_s, I in [0,1]",
+   "measured": {
+    "params": {
+     "T": 5.0,
+     "tau_f": 1.01,
+     "tau_s": 2000.0,
+     "g_I": 1.0,
+     "beta_total": 20.0
+    },
+    "r_min": 0.08479274482638102,
+    "r_max": 0.10682055964069499
+   },
+   "passed": true
+  },
+  {
+   "variant": "extremes",
+   "seed": null,
+   "test": "T10_extreme_parameters",
+   "expected": "finite; r, M_f, M_s, I in [0,1]",
+   "measured": {
+    "params": {
+     "T": 5.0,
+     "tau_f": 50.0,
+     "tau_s": 51.0,
+     "g_I": 0.0,
+     "beta_total": 20.0
+    },
+    "r_min": 0.0771827584013668,
+    "r_max": 0.10000000000000003
+   },
+   "passed": true
+  },
+  {
+   "variant": "extremes",
+   "seed": null,
+   "test": "T10_extreme_parameters",
+   "expected": "finite; r, M_f, M_s, I in [0,1]",
+   "measured": {
+    "params": {
+     "T": 5.0,
+     "tau_f": 50.0,
+     "tau_s": 51.0,
+     "g_I": 1.0,
+     "beta_total": 20.0
+    },
+    "r_min": 0.08196457951747232,
+    "r_max": 0.10000000000000003
+   },
+   "passed": true
+  },
+  {
+   "variant": "extremes",
+   "seed": null,
+   "test": "T10_extreme_parameters",
+   "expected": "finite; r, M_f, M_s, I in [0,1]",
+   "measured": {
+    "params": {
+     "T": 5.0,
+     "tau_f": 50.0,
+     "tau_s": 2000.0,
+     "g_I": 0.0,
+     "beta_total": 20.0
+    },
+    "r_min": 0.10000000000000003,
+    "r_max": 0.10041195681186785
+   },
+   "passed": true
+  },
+  {
+   "variant": "extremes",
+   "seed": null,
+   "test": "T10_extreme_parameters",
+   "expected": "finite; r, M_f, M_s, I in [0,1]",
+   "measured": {
+    "params": {
+     "T": 5.0,
+     "tau_f": 50.0,
+     "tau_s": 2000.0,
+     "g_I": 1.0,
+     "beta_total": 20.0
+    },
+    "r_min": 0.08468436417505179,
+    "r_max": 0.10503447832892884
+   },
+   "passed": true
+  },
+  {
+   "variant": "bistable_beta3",
+   "seed": 11,
+   "test": "T11_bistability_demo",
+   "expected": "expected failure mode when beta > 4T (documented, not a fail)",
+   "measured": {
+    "seed": 11,
+    "r_rest": 0.9471267882711341,
+    "r_final": 0.9471267882711347,
+    "latched": false
+   },
+   "passed": true,
+   "descriptive": true
+  },
+  {
+   "variant": "bistable_beta3",
+   "seed": 12,
+   "test": "T11_bistability_demo",
+   "expected": "expected failure mode when beta > 4T (documented, not a fail)",
+   "measured": {
+    "seed": 12,
+    "r_rest": 0.9471267882711341,
+    "r_final": 0.9471267882711337,
+    "latched": false
+   },
+   "passed": true,
+   "descriptive": true
+  },
+  {
+   "variant": "bistable_beta3",
+   "seed": 13,
+   "test": "T11_bistability_demo",
+   "expected": "expected failure mode when beta > 4T (documented, not a fail)",
+   "measured": {
+    "seed": 13,
+    "r_rest": 0.9471267882711341,
+    "r_final": 0.9471267882711337,
+    "latched": false
+   },
+   "passed": true,
+   "descriptive": true
+  },
+  {
+   "variant": "bistable_beta3",
+   "seed": 14,
+   "test": "T11_bistability_demo",
+   "expected": "expected failure mode when beta > 4T (documented, not a fail)",
+   "measured": {
+    "seed": 14,
+    "r_rest": 0.9471267882711341,
+    "r_final": 0.9471267882711337,
+    "latched": false
+   },
+   "passed": true,
+   "descriptive": true
+  },
+  {
+   "variant": "bistable_beta3",
+   "seed": 15,
+   "test": "T11_bistability_demo",
+   "expected": "expected failure mode when beta > 4T (documented, not a fail)",
+   "measured": {
+    "seed": 15,
+    "r_rest": 0.9471267882711341,
+    "r_final": 0.9471267882711337,
+    "latched": false
+   },
+   "passed": true,
+   "descriptive": true
+  }
+ ]
+}
