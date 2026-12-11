@@ -166,3 +166,7 @@ Secondary (descriptive, no decision weight): C vs C-v03, C vs C-noelig, forgetti
   - The modulator is delivered once per trial, at the last go-window step.
   - The replay buffer holds the last 64 trials per phase.
   - These were fixed in code (commit f6bd820) before any official 001B run.
+- **DV3: the pre-registered KILL reading for P1 is not applied.**
+  - Reason: the supervised positive control (reservoir_readout) was also at chance, so the experiment had no sensitivity to learning.
+  - An exploratory diagnostic was added afterwards: `scripts/diag_cue_information.py`.
+  - The decision is ITERATE on the experimental design. See `docs/EXPERIMENT_001_RESULTS.md`.

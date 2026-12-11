@@ -1,0 +1,239 @@
+{
+ "experiment": "exp001b",
+ "model_version": "0.4-proposed",
+ "source": {
+  "commit": "4bba6b7ee7b87709b42e6c3c3fcf1886ac44d594",
+  "source_dirty": false
+ },
+ "python": "3.13.18",
+ "numpy": "2.5.5",
+ "platform": "Linux-6.18.44-fc-v1523-x86_64-with-glibc2.39",
+ "seeds": [
+  1,
+  2,
+  3,
+  4,
+  5,
+  6,
+  7,
+  8,
+  9,
+  10,
+  11,
+  12,
+  13,
+  14,
+  15,
+  16,
+  17,
+  18,
+  19,
+  20
+ ],
+ "config": {
+  "groups": [
+   {
+    "name": "A_fixed",
+    "mode": "none",
+    "memory": "none",
+    "orientation": "causal",
+    "tau_e": 8.0,
+    "replay": "none",
+    "eta": 0.0,
+    "sigma": 0.0,
+    "tune_from": null
+   },
+   {
+    "name": "B_pairwise",
+    "mode": "pairwise",
+    "memory": "none",
+    "orientation": "causal",
+    "tau_e": 8.0,
+    "replay": "none",
+    "eta": 0.005,
+    "sigma": 0.1,
+    "tune_from": null
+   },
+   {
+    "name": "C_three_factor",
+    "mode": "three_factor",
+    "memory": "none",
+    "orientation": "causal",
+    "tau_e": 8.0,
+    "replay": "none",
+    "eta": 0.05,
+    "sigma": 0.1,
+    "tune_from": null
+   },
+   {
+    "name": "C_v03_orientation",
+    "mode": "three_factor",
+    "memory": "none",
+    "orientation": "v03",
+    "tau_e": 8.0,
+    "replay": "none",
+    "eta": 0.05,
+    "sigma": 0.1,
+    "tune_from": null
+   },
+   {
+    "name": "C_no_eligibility",
+    "mode": "three_factor",
+    "memory": "none",
+    "orientation": "causal",
+    "tau_e": 0.0,
+    "replay": "none",
+    "eta": 0.8,
+    "sigma": 0.1,
+    "tune_from": null
+   },
+   {
+    "name": "D_fast_memory",
+    "mode": "three_factor",
+    "memory": "fast",
+    "orientation": "causal",
+    "tau_e": 8.0,
+    "replay": "none",
+    "eta": 0.05,
+    "sigma": 0.1,
+    "tune_from": null
+   },
+   {
+    "name": "D_dual_memory",
+    "mode": "three_factor",
+    "memory": "dual",
+    "orientation": "causal",
+    "tau_e": 8.0,
+    "replay": "none",
+    "eta": 0.05,
+    "sigma": 0.1,
+    "tune_from": null
+   },
+   {
+    "name": "E_replay",
+    "mode": "three_factor",
+    "memory": "dual",
+    "orientation": "causal",
+    "tau_e": 8.0,
+    "replay": "replay",
+    "eta": 0.05,
+    "sigma": 0.1,
+    "tune_from": "D_dual_memory"
+   },
+   {
+    "name": "E_ctrl_extra_training",
+    "mode": "three_factor",
+    "memory": "dual",
+    "orientation": "causal",
+    "tau_e": 8.0,
+    "replay": "extra",
+    "eta": 0.05,
+    "sigma": 0.1,
+    "tune_from": "D_dual_memory"
+   }
+  ],
+  "neuron": {
+   "branches": 2,
+   "synapses_per_branch": 4,
+   "T": 0.5,
+   "beta_f": 0.0,
+   "beta_s": 0.0,
+   "tau_f": 4.0,
+   "tau_s": 24.0,
+   "g_I": 1.0,
+   "tau_I": 3.0,
+   "branch_bias": 0.0,
+   "r_rest_target": 0.1,
+   "b_s_override": null
+  },
+  "memory": {
+   "none": [
+    0.0,
+    0.0
+   ],
+   "fast": [
+    0.8,
+    0.0
+   ],
+   "dual": [
+    0.8,
+    0.8
+   ]
+  },
+  "phases": [
+   [
+    {
+     "name": "A",
+     "context": 0,
+     "mapping": [
+      0,
+      1,
+      2,
+      3
+     ]
+    },
+    1500
+   ],
+   [
+    {
+     "name": "B",
+     "context": 1,
+     "mapping": [
+      2,
+      3,
+      0,
+      1
+     ]
+    },
+    1500
+   ],
+   [
+    {
+     "name": "A_shift",
+     "context": 0,
+     "mapping": [
+      1,
+      0,
+      2,
+      3
+     ]
+    },
+    1000
+   ]
+  ],
+  "check_every": 100,
+  "replay": [
+   10,
+   5,
+   64
+  ],
+  "tau_R": 50.0,
+  "grids": {
+   "eta": [
+    0.05,
+    0.2,
+    0.8
+   ],
+   "eta_pairwise": [
+    0.005,
+    0.02,
+    0.08
+   ],
+   "sigma": [
+    0.1,
+    0.3,
+    0.6
+   ]
+  },
+  "dev_seeds": [
+   101,
+   102,
+   103
+  ],
+  "workers": 4
+ },
+ "runtime_seconds": 148.77651691436768,
+ "peak_rss_mb": 107.55078125,
+ "blas_threads": "1",
+ "worker_peak_rss_mb_note": "peak_rss_mb is the parent process; workers are separate processes"
+}

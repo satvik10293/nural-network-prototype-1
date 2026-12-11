@@ -1,0 +1,2 @@
+C_three_factor between 9.30e-04 within 4.03e-04 decode 0.87 distinct_choices 1.1 cue-step max|dr| 0.035
+D_dual_memory between 1.77e-03 within 4.38e-04 decode 1.00 distinct_choices 1.1 cue-step max|dr| 0.034
