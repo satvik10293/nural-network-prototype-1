@@ -103,13 +103,15 @@ These are blockers, not omissions. I added timing restrictions of the single exi
 
 ## 8. Results
 
-### 8a. Evaluation regime (σ = 0): nothing becomes indistinguishable, but the signal shrinks about 48×
+### 8a. Evaluation regime (σ = 0): nothing becomes indistinguishable, but the signal shrinks about 42×
 Dual network, delay 6, mean pairwise distance between cue representations in r:
 
 | Step | k = 0 | k = 1 (end of cue) | k = 2 (cue off) | k = 3 | k = 5 | k = 7 (last delay step) | go window |
 |---|---|---|---|---|---|---|---|
-| Distance | 0.089 | 0.092 | **0.0070** | 0.0063 | 0.0041 | 0.0025 | **0.0019** |
+| Distance | 0.089 | 0.092 | **0.0070** | 0.0063 | 0.0041 | 0.0025 | **0.0022** |
 | Smallest pair (any seed) | 0.054 | 0.055 | 0.0030 | 0.0028 | 0.0020 | 0.0013 | 0.0011 |
+
+The go-window column is the mean of r over the 3 go steps.
 
 - **FACT:** every cue pair stays distinct at every stage. The 001B output argmax is nevertheless at chance: 0.237 [0.212, 0.250], with 1.1 distinct choices out of 4 (E7).
 - The noise-free go-window readout (1.000) is the Experiment 002 result and is not re-claimed here.
@@ -127,9 +129,9 @@ Dual network, delay 6, mean pairwise distance between cue representations in r:
 
 **INTERPRETATION:**
 - While the cue is on, the representation is almost entirely the **direct external drive**.
-- At offset, the cue-specific drive falls from 0.355 to about 0.03 (sum of terms). The recurrent part (H_rec) is only about 5% of the input drive at k = 1 and has mostly faded by k = 3.
+- At offset, the cue-specific drive falls from 0.355 to term norms of 0.017–0.018 each (at most 0.047 if the terms were simply added; they partly overlap). The recurrent part (H_rec) is only about 5% of the input drive at k = 1 and has mostly faded by k = 3.
 - **During the delay, cue identity is carried mainly by the memory traces** (β·M decays slowly, as τ_s implies), with a comparable but faster-decaying cue-dependent inhibitory term.
-- In the no-memory network the trace term is 0 and the go-window separation is 3× smaller (0.0007 vs 0.0019 at delay 6; smallest pair 4.7e-5).
+- In the no-memory network the trace term is 0 and the go-window separation is about 3× smaller (0.00076 vs 0.0022 at delay 6; smallest pair 4.7e-5 vs 1.1e-3).
 - Recurrent drive is not cancelled or erased; it is simply small. This is not a transmission defect.
 
 ### 8b. Learner's regime (σ = 0.1, every step): decoding by stage (dual)
@@ -172,7 +174,7 @@ Dual network, delay 6, mean pairwise distance between cue representations in r:
    - In the dual network, the go window recovers to 0.98 (delay 2) and 0.74 (delay 6) once the noise stops.
    - Without memory traces it recovers far less (0.68 / 0.34).
    - So the memory traces do protect cue information against delay noise, more so for short delays.
-3. **Noise in the go window alone is sufficient** to drop decoding to near chance. The residual signal at decision time (about 0.002 in rate, d′ about 0.7) is about 8× smaller than the per-step noise SD.
+3. **Noise in the go window alone is sufficient** to drop decoding to near chance. The residual signal at decision time (about 0.002–0.004 in rate, d′ about 0.7) is about 4–7× smaller than the per-step noise SD (0.015).
 
 ## 9. Where cue information is lost (pre-registered classification; dual, σ = 0.1)
 
@@ -181,14 +183,14 @@ Dual network, delay 6, mean pairwise distance between cue representations in r:
 | E1 | Incorrect input encoding | **no** | **no** | one-hot inputs are distinct (minimum distance 3.16); every cue reaches ≥ 4 neurons |
 | E2 | Weak initial representation | **no** | **no** | S2 = 0.988 / 0.989 |
 | E3 | Loss in dendritic integration | **no** | **no** | U distinct at k = 0 (minimum 0.48); analytic check passes |
-| E4 | Loss at cue offset (low carry-over) | **yes** | **yes** | 66.7 pp drop; drive 0.355 → about 0.03 |
+| E4 | Loss at cue offset (low carry-over) | **yes** | **yes** | 66.7 pp drop; cue-specific U drive 0.355 → terms ≤ 0.018 each |
 | E5 | Memory degradation within the delay | no | no | 1.1 / 5.2 pp, below the 10 pp rule |
 | E5b | Loss at the go transition | no | no | about 0 pp |
 | E6 | Noise overwhelms the signal (learner's regime) | **yes** | **yes** | noise-free go representations distinct; S5 at σ = 0.1 = 0.31 / 0.27 |
 | E7 | Output decoding failure | **yes** | **yes** | noise-free argmax 0.237 |
 
 **Answer: a combination of three mechanisms, none of which is the input encoding.**
-1. **Retention gain at cue offset is low.** Only about 5–10% of the encoding drive is carried into the delay, mostly by the memory traces, partly by inhibition and recurrence. The cue-specific signal at decision time is about 48× smaller than at encoding (0.092 → 0.0019 at delay 6).
+1. **Retention gain at cue offset is low.** Only about 5–13% of the encoding drive is carried into the delay, by the memory traces, inhibition and recurrence. Within a few steps it rests mainly on the traces. The cue-specific signal at decision time is about 21× smaller than at encoding at delay 2 (0.092 → 0.0043) and about 42× smaller at delay 6 (→ 0.0022).
 2. **In the learner's regime, exploration noise at the decision steps overwhelms that attenuated signal.** Delay noise mostly masks rather than erases (8c).
 3. **The 001B output argmax cannot read even the noise-free signal.** The cue-dependent output differences are about 1e-3, while the fixed differences between output neurons are about 1e-2 (Experiment 002). Only about 1.8 output neurons receive each cue directly.
 
