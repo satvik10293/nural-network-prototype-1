@@ -297,11 +297,24 @@ def test_truncated_log_line_is_skipped_and_reported(tmp_path, monkeypatch):
     assert any("unparseable" in w for w in data.state(data.Source(tmp_path))["warnings"])
 
 
-def test_real_gates_await_authorisation():
-    st = data.state(data.Source())
-    assert _exp(st, "005.G4")["lifecycle"] == "pending"
-    for g in ("005.G2-planted", "005.G2", "005.G3", "005.G5"):
-        assert _exp(st, g)["lifecycle"] == "blocked"
+def test_real_gate_lifecycle_follows_files_on_disk():
+    """Derived from whatever is in results/ now, so it stays valid before, during and after an approved run."""
+    src = data.Source()
+    st = data.state(src)
+    chain = [("005.G4", "g4", None), ("005.G2-planted", "g2_planted", "g4"), ("005.G2", "g2", "g2_planted"),
+             ("005.G3", "g3", "g2"), ("005.G5", "g5", "g3")]
+    for gid, stage, prereq in chain:
+        e = _exp(st, gid)
+        if e["runs"]:                                  # lifecycle then comes from run logs (fixture tests cover it)
+            continue
+        if (src.exp005() / f"{stage}.json").exists():
+            assert e["lifecycle"] == "completed", gid
+        elif prereq is None:
+            assert e["lifecycle"] == "pending", gid    # G4: awaiting authorisation
+        elif not (src.exp005() / f"{prereq}.json").exists():
+            assert e["lifecycle"] == "blocked", gid
+        else:
+            assert e["lifecycle"] in ("pending", "stopped"), gid
     assert _exp(st, "NAL")["lifecycle"] == "proposed"
 
 
