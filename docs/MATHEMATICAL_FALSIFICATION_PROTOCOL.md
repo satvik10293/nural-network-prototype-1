@@ -53,7 +53,7 @@ Optimise on delays {2, 4, 6} and evaluate on the held-out delays {3, 5}.
 
 **Caveat.** A failed search is not proof of non-existence. It is a pre-registered practical criterion, stated as such.
 
-**COST.** Proposal: ≤ 1 CPU-hour total (each evaluation is 20 trials ≈ 0.01 s).
+**COST.** Proposal: ≤ 1 CPU-hour total (each evaluation is 20 trials ≈ 0.01 s). **Corrected 2026-12-12:** this figure was wrong. It omitted the ×20 seeds × 2 levels multiplier and used an unmeasured cost. See `EXPERIMENT_005_COMPUTE_BUDGET.md` §1: ≈ 1.0 CPU-h for G2 measured, 6 CPU-h cap for the whole experiment.
 
 ### G3. Assay sensitivity: can a learner that is *told the answer* succeed within the same budget?
 
