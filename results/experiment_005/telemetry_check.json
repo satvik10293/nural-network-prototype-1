@@ -1,0 +1,27 @@
+{
+ "note": "Instrument check on smoke seed 9001 (outside all registered seeds). Not an Experiment 005 stage.",
+ "cpus": 4,
+ "python": "3.13.18",
+ "event_write_us": 183.2569020000392,
+ "learning_jobs": 16,
+ "workers": 4,
+ "wall_s_without_telemetry": [
+  3.8089696040000263,
+  3.8629780080000273,
+  3.7572173180000163
+ ],
+ "wall_s_with_telemetry": [
+  4.0137212030000455,
+  4.032207373999995,
+  4.087248602000045
+ ],
+ "median_overhead_s": 0.2232377699999688,
+ "median_overhead_pct": 5.86084409194374,
+ "events_per_run": 35,
+ "learning_results_identical": true,
+ "learning_result_sha256": [
+  "716bf5186446292d337e9c41a72ec18f4927b9da7abd558032e71446e92b484d"
+ ],
+ "g4_results_identical": true,
+ "g2_note": "G2 equivalence is tested in tests/test_exp005_telemetry.py with a reduced budget"
+}
