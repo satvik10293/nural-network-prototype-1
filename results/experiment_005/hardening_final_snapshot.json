@@ -1,0 +1,180 @@
+{
+ "files": {
+  "neurogenesis/neuron.py": "d6d9b26838ad8bd3969c8815a04740c3bfc8976b0a65b8c508d44101feef4dab",
+  "neurogenesis/synapse.py": "93dea284dcccd12da5c8154644eed649913866027aea20fd15184d5997c6c480",
+  "neurogenesis/network.py": "0ca765a6bd782820fc42598241ee004ff765de7e80dc6d25a1004be9a125fa79",
+  "neurogenesis/tasks.py": "0862f8120d2944090a79e53f5e9662ce6403cf9f342bf25a7f0f8b3ba0563e15",
+  "neurogenesis/exp001b.py": "8becbefb30e02c6d41290130565193ad3fd5b1b795f49eb6ad03c21d62d8cf81",
+  "neurogenesis/metrics.py": "815f646508a4bf76dda84d359a208e795c171f65c4e1ff71fb1fc15857f590a3"
+ },
+ "exp005_science_functions": {
+  "BatchEval": "206fc91afa4b77ee6674dc651958975ca6f1c357a0b07f8e73c992d990e22e97",
+  "Trainer": "28f8a0cb1ef538ff1e050a06de846c110443350b83b75ae429e147851477f3f2",
+  "_expand": "a9af3e4519c5d3e1f4819d0a81c90ff760272b36b5cbd35f204497345c7889ba",
+  "_upper_one_sided": "fae70fe7bb20832566fba296165cb4424839ada6f9333c1f15e12318f7a23509",
+  "_x0": "61ec19c74a130c1f7288579ae63cea048b3caf50070782dd1d415ae5f5012ef5",
+  "accuracy": "0cf5e8a8f1b9f8e120a582b10d4af10480676e24cc073834d72951be2cd4741f",
+  "budget_counts": "f0d26f8c16a7a1702d4404e6186fe9fb52d90b7034ddd28fc1cd852ddd71e2eb",
+  "cma_search": "180818588b9bda295f217ac8dca33ac033849b3389ecdca9688841b323baf60f",
+  "control_leaks": "65508ac4f63a4fdabd6e26e38ebe4276688c52229be20c8eac73671f36dbfcd9",
+  "entropy_bits": "46872295de483097a5a7ae79417bdb52b798bd5153627ccdc0f37a7b31e4d5a2",
+  "g2_job": "b52e6cd04ce7c7d3685b1600b76738fb816d75cacbc84ea006b9ee7be63c079c",
+  "g2_outcome": "b89d9378ca7cc4924079fe278db63ffa8b71712614ddfc1c77f03a77b9518e29",
+  "g2_planted_validity": "c2b5e48cf1a6ca26e49d92fcc22f775ad936022ba574cbf7461682dcdc6ced3f",
+  "g2_secondary": "c1212481754c6e7dea4681db029551080dc05c36215eb1947a039dde691f9050",
+  "g3_outcome": "29161bbeae214edf6cb0dd58c09affd52229352f64aaad1c14bcbbfcbd37847c",
+  "g4_job": "b85245cba765c1e58486d6f0bd5bad5a10184e2e3131514acc9a3bb6ad6a2f53",
+  "g4_signal": "32a6e99ad2edb9c0bb0b1b4f8ae924eb9f963fdbc151f3b8622e094b3e2c1ac9",
+  "g5_analysis": "831f9ddb8e672541eeb2fdd98c7cd755d9c27cba48eb069b3825037c148aaeee",
+  "gate_after_g2": "5eb84653c00e6e8f5ad007e12ff0551060d44b72237b7e23b7047ace3ac2d0c6",
+  "holm_directional": "61aa2325a00289a72e05f6bc4aabfa977a6e04d5fb004c6a6b85486fa27e350c",
+  "learning_job": "68fc5858e2ac3dad883c03a5ccb7877dea07418732ed0af694a410472f0fc280",
+  "make_net": "1ed22972bd64f16ec1ce8c1f89932084623c98094c258d9c0283f104a36c2c69",
+  "margins": "32449450e413f48519109a7cfd826aeca1d5363f87fa6c62f7019f94a98135d6",
+  "mutual_information": "4f8e7fb8329d28144153ad5b9227c2bb7fa7ec7a8ad49e2b21077e8b6faea253",
+  "objective": "53bdba2afed784f0195ffc20282a0fd46dac0aaad8f3b9cc3dc8ee5b9bfcb781",
+  "planted_teacher": "c1f9ea9c998b3101806f26a37de9bb945c8d6a824586071f7277fc5dafb0fca1",
+  "select_cell": "be6dc2d181892e90deb65a6875bddbf2a9573d52d65e07cfa78094e956f6b1a5"
+ },
+ "exp005_infra_functions": {
+  "_execute": "0af4aa9ec50d40f2fdb48c86428f2878241bccda03a7509eebe74a53d3371015",
+  "_g2_secondary_job": "113770fda1029700ac65446070d173e5c15cd9445dfea51c0a899b6d5b9ce672",
+  "_git_blob_sha1": "f97c27ddbd644f7d6afda968bf81ba9c55b7d81a392b9d0a1552845d4b7edd61",
+  "_load": "eee453390019b8440b30b1add6b9d9fdcb0e6b1d83ea39d69264ee6ee36cfda5",
+  "_locked_blob_shas": "54017a16ebcc5e2e23787cb0261f3e9115a5ab3e7007bfb7fcc5a1b6e88e01ac",
+  "_phase": "1408aa8ec29224151d82318cdb124d243bdfd30f164896e57cfd02f082924ee5",
+  "_pool": "1ac474d6343055009ce13b90c1ddc26d59a9b125d01990d0536971832c3112c2",
+  "_run_meta": "8c770616f428919b2524e1441d2ca6784c0ab086ed6983beb9b2576c9075c1b0",
+  "_verify_upstream": "cdfb7a641215bb2d57cb307897297981e566f66de7a6055f794c138483088cc6",
+  "_write_stage_outputs": "728f61df1542fecd895ccbc630093b129d8369ce9a161fca5593d5a74dab7e83",
+  "check_lock": "a8f5b2f68811918a648ac040ecc7a01652e1b36e67e745859187f341a4ae4929",
+  "config_sha256": "d3379df84033f199fb79110af18d9d5aef1c93a58c3e49317ac785d3ce695a32",
+  "main": "9fde050d5f7b6544a63a12c3333dd8e1253fa1c639a6f1410c60cefdca968b8d",
+  "model_file_hashes": "6e65448ec70fbd8ec2fd205914df5103bfd5eecfdcf4181ae9586e1430608691",
+  "normalise_prereg": "acb97d0d2f79e0c5ee4f135514c57c7d3e9bc5e60426167d67eb13e82a5d6d87",
+  "preflight": "ee3edaaca276102f215af2b23246d8587a58f7c28defcd0fcbed940070d7957f",
+  "prereg_config_block": "abcdccd399858f1b134518adced78a78b26a3cae830c275214a480af4177fa41",
+  "prereg_lock_commit": "cbd8167729175384c32544540df6b2a866795f98eed34d4bdcdf963686b77394",
+  "stage_manifest": "f918f3d9bea7108762cc45d0cf4d60efe5e7fa4195d6b414e7723f4f4c5e1b04",
+  "verify_inputs": "ae1494b0144c317ec2b0e6b545fc6ba4777fb1527428517050cb2134311bb0c5"
+ },
+ "config_sha256": "0936a2513a2dade0c3a2ece5d8e7fb69a7c9d5cee0b93651f7decd093ae19478",
+ "prereg_config_block_sha256": "951fa24dc43585deb7b13bc92ddf872b29b20375e33b25000c926fc03b319402",
+ "model_hashes_match": true,
+ "registered": {
+  "seeds_confirm": [
+   701,
+   702,
+   703,
+   704,
+   705,
+   706,
+   707,
+   708,
+   709,
+   710,
+   711,
+   712,
+   713,
+   714,
+   715,
+   716,
+   717,
+   718,
+   719,
+   720
+  ],
+  "seeds_dev": [
+   601,
+   602,
+   603,
+   604,
+   605
+  ],
+  "sigma_grid": [
+   0.0,
+   0.03,
+   0.1,
+   0.3
+  ],
+  "g4": {
+   "reps_per_cell": 50,
+   "delays": [
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "n_shuffles": 200
+  },
+  "streams": {
+   "topology_and_w0": 0,
+   "g4_noise": 20,
+   "g2_restart_x0": 21,
+   "trials": 22,
+   "train_noise": 23,
+   "random_target": 24,
+   "planted_teacher": 25,
+   "g4_shuffle": 26,
+   "g2_cma_seed": 27
+  },
+  "g2_budget": {
+   "maxfevals_per_restart": 20000,
+   "restarts": 3,
+   "total_evals_per_job": 60000
+  },
+  "g2_pass": {
+   "heldout_acc_min": 0.9,
+   "seeds_min": 15
+  },
+  "g2_fail": {
+   "heldout_acc_below": 0.5,
+   "seeds_min": 15
+  },
+  "learning": {
+   "trials": 1500,
+   "eval_every": 100,
+   "eval_delays": [
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "tau_R": 50.0,
+   "R_bar0": 0.25,
+   "plasticity": {
+    "A": 1.0,
+    "tau_p": 3.0,
+    "tau_q": 3.0,
+    "tau_e": 8.0
+   },
+   "g3_eta_grid": [
+    0.1,
+    0.3,
+    1.0,
+    3.0,
+    10.0,
+    30.0
+   ],
+   "g5_eta_grid": [
+    0.0125,
+    0.05,
+    0.2,
+    0.8,
+    3.2
+   ],
+   "g3_tie_break": "smaller eta",
+   "g5_tie_break": "larger eta, then larger sigma",
+   "pass": {
+    "acc_min": 0.9,
+    "seeds_min": 15
+   },
+   "control_rule": "leak iff the control's mean accuracy exceeds chance by >= g5_threshold AND its one-sided 95% bootstrap lower bound > chance (significantly and materially above chance)",
+   "g5_threshold": 0.05,
+   "alpha": 0.05,
+   "n_boot": 10000
+  }
+ }
+}

@@ -155,7 +155,8 @@ PROPOSED (unregistered)
 
 ## 7. Execution order (current)
 
-1. Documentation-only lock verification: **done** (lock `ae859bc`; `check_lock()` returns no problems; 89 tests pass).
+1. Documentation-only lock verification: **done, superseded** (lock `ae859bc`; `check_lock()` returns no problems; 89 tests pass).
+1b. Pre-G4 hardening and re-lock: **done** (independent audit, then: expanded lock, untracked/shadowing policy, exact dependency pins, upstream provenance, atomic writes, telemetry failure reporting, dashboard status accuracy; `docs/EXPERIMENT_005_HARDENING.md`; the current lock is named in the preregistration header). No scientific setting changed and no stage ran.
 2. G4: **awaiting authorisation.**
 3. G2-planted, then G2.
 4. G3, only if the G2 gate records PROCEED_G3.

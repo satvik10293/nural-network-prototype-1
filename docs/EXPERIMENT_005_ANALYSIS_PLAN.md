@@ -130,10 +130,19 @@ Per dev seed × level, report:
 - model-file hashes;
 - the preregistration lock commit (the run refuses unless every locked file matches it);
 - start time and wall time.
+- the environment record (Python, NumPy, cma, SciPy, BLAS/LAPACK, platform, thread variables) and `preflight: passed`;
+- `result_sha256`, the SHA-256 of the stage file it accompanies;
+- `inputs` (path, SHA-256, manifest SHA-256 and producing run of each upstream file the stage read) and `inputs_chain` (every upstream file verified, transitively).
 
 `<stage>.json` holds every per-seed row and the summed job CPU seconds. The manifest also records the CONFIG SHA-256 and the telemetry run id.
 
 **Per-run telemetry** (preregistration §9a): `results/experiment_005/runs/<run_id>/` holds `events.jsonl`, `rows.jsonl`, `result.json` and `manifest.json`. These are an execution record only. No statistic or decision in this plan reads them; when a stage was run more than once, the results document lists every run and states which one the decision uses (the stage file at `results/experiment_005/<stage>.json`, i.e. the last completed run), and any rerun is reported as a deviation with its reason.
+
+**Provenance and refusal rules** (preregistration §9b):
+- a stage refuses to run if any upstream file is missing, has no manifest, does not match the hash its manifest records, was produced under another lock, CONFIG or model, or has changed since a downstream stage consumed it;
+- an analysis reads a stage file only if its SHA-256 equals the manifest's `result_sha256`; a file that does not match is not used, and the deviation policy (preregistration §9) applies;
+- when an upstream stage is rerun, every stage that consumed the earlier file is rerun before use, and each rerun is reported as a deviation;
+- a failed or interrupted rerun never replaces the earlier stage file's provenance: the results document reports which run produced the file it uses.
 
 **Comparing runs:** only runs with the same lock commit and CONFIG SHA-256 are comparable.
 

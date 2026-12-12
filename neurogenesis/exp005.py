@@ -108,12 +108,34 @@ MODEL_SHA256 = {
 }
 
 # Files locked to the final preregistration commit (named in EXPERIMENT_005_PREREGISTRATION.md, "Lock commit").
-# At run time they must be identical to that commit, so CONFIG, decision rules, analysis plan, budget and tests
-# cannot be changed after results are seen without the run refusing.
-LOCKED_FILES = MODEL_FILES + ("neurogenesis/exp005.py", "neurogenesis/exp005_telemetry.py", "neurogenesis/metrics.py",
-                              "neurogenesis/experiment_runner.py", "tests/test_exp005_protocol.py",
-                              "tests/test_exp005_telemetry.py", "docs/EXPERIMENT_005_ANALYSIS_PLAN.md",
-                              "docs/EXPERIMENT_005_COMPUTE_BUDGET.md", "requirements.txt")
+# At run time each must be byte-identical to its blob in that commit, so CONFIG, decision rules, analysis plan,
+# budget, the execution path and the whole G1 validation path cannot change after results are seen without the run
+# refusing. Scope (evidence and exclusions: docs/EXPERIMENT_005_HARDENING.md section 2):
+#   execution path   = every repository module imported by `python -m neurogenesis.exp005` (traced), and every
+#                      module statically reachable from it through any import statement (tested);
+#   G1 path          = every file `pytest tests` and scripts/v05_reference_check.py execute (traced), plus pytest.ini;
+#   registered texts = analysis plan, compute budget, requirements, hardening baseline snapshot (the preregistration
+#                      is text-checked separately).
+LOCKED_FILES = MODEL_FILES + (
+    # execution path
+    "neurogenesis/__init__.py", "neurogenesis/exp005.py", "neurogenesis/exp005_telemetry.py",
+    "neurogenesis/exp005_preflight.py", "neurogenesis/metrics.py", "neurogenesis/experiment_runner.py",
+    # reachable from the execution path only through function-level imports (exp001b -> baselines;
+    # experiment_runner.main -> exp001a, network_dynamics); locked so that every statically reachable module is
+    "neurogenesis/baselines.py", "neurogenesis/exp001a.py", "neurogenesis/network_dynamics.py",
+    # modules executed only by G1 tests
+    "neurogenesis/exp002.py", "neurogenesis/exp003_scaling.py",
+    "scripts/v05_reference_check.py", "scripts/v05_plasticity_sign.py", "scripts/v05_rest_state.py",
+    "scripts/exp005_integrity_snapshot.py",
+    # every test collected by G1, and its configuration
+    "tests/test_exp001b.py", "tests/test_exp002.py", "tests/test_exp003_scaling.py", "tests/test_exp005_protocol.py",
+    "tests/test_exp005_telemetry.py", "tests/test_exp005_hardening.py", "tests/test_network.py", "tests/test_neuron.py",
+    "tests/test_synapse.py", "tests/test_v05_spec.py", "pytest.ini",
+    # registered documents and dependencies
+    "docs/EXPERIMENT_005_ANALYSIS_PLAN.md", "docs/EXPERIMENT_005_COMPUTE_BUDGET.md", "requirements.txt",
+    # reference against which G1 checks that no scientific function changed (tests/test_exp005_hardening.py)
+    "results/experiment_005/hardening_baseline_snapshot.json",
+)
 PREREG = ROOT / "docs" / "EXPERIMENT_005_PREREGISTRATION.md"
 
 OUT = RESULTS / "experiment_005"
@@ -143,25 +165,72 @@ def normalise_prereg(text: str) -> str:
     return re.sub(r"Lock commit: `[^`]*`", "Lock commit: `X`", text.replace("\r\n", "\n"))
 
 
+def _git_blob_sha1(data: bytes) -> str:
+    return hashlib.sha1(b"blob %d\0" % len(data) + data).hexdigest()
+
+
+def _locked_blob_shas(sha: str) -> dict | None:
+    """{path: git blob sha1} of the locked files in the lock commit (None if git or the commit is unavailable)."""
+    import subprocess
+    try:
+        out = subprocess.run(["git", "ls-tree", "-r", "-z", sha, "--", *LOCKED_FILES], cwd=ROOT,
+                             capture_output=True, check=True).stdout.decode("utf-8", "surrogateescape")
+    except Exception:
+        return None
+    blobs = {}
+    for rec in filter(None, out.split("\0")):
+        meta, path = rec.split("\t", 1)
+        blobs[path] = meta.split()[2]
+    return blobs
+
+
 def check_lock() -> list[str]:
-    """Problems that forbid execution (empty list = OK)."""
+    """Problems that forbid execution (empty list = OK). Every locked file must exist and be byte-identical to its
+    blob in the registered lock commit (not HEAD), so committed edits and line-ending changes are both detected."""
     import subprocess
     problems = []
-    if model_file_hashes() != MODEL_SHA256:
+    missing = [f for f in LOCKED_FILES if not (ROOT / f).is_file()]
+    problems += [f"protected file missing: {f}" for f in missing]
+    if not any(f in MODEL_FILES for f in missing) and model_file_hashes() != MODEL_SHA256:
         problems.append("model files differ from f6bd820")
+    if not PREREG.is_file():
+        return problems + ["preregistration missing: docs/EXPERIMENT_005_PREREGISTRATION.md"]
     if prereg_config_block() != json.loads(json.dumps(CONFIG)):
         problems.append("CONFIG differs from the preregistration block")
     sha = prereg_lock_commit()
     if sha is None:
-        problems.append("preregistration has no lock commit")
-    else:
-        r = subprocess.run(["git", "diff", "--quiet", sha, "--", *LOCKED_FILES], cwd=ROOT)
-        if r.returncode != 0:
-            problems.append(f"locked files differ from lock commit {sha} (or git unavailable)")
-        r = subprocess.run(["git", "show", f"{sha}:docs/EXPERIMENT_005_PREREGISTRATION.md"], cwd=ROOT,
-                           capture_output=True, text=True, encoding="utf-8")
-        if r.returncode != 0 or normalise_prereg(r.stdout) != normalise_prereg(PREREG.read_text(encoding="utf-8")):
-            problems.append(f"preregistration text differs from lock commit {sha} (beyond the Lock commit line)")
+        return problems + ["preregistration has no lock commit"]
+    blobs = _locked_blob_shas(sha)
+    if blobs is None:
+        return problems + [f"cannot read lock commit {sha} (git unavailable or commit missing)"]
+    for f in LOCKED_FILES:
+        if f in missing:
+            continue
+        if f not in blobs:
+            problems.append(f"protected file {f} is not part of lock commit {sha}")
+            continue
+        data = (ROOT / f).read_bytes()
+        if _git_blob_sha1(data) != blobs[f]:
+            if _git_blob_sha1(data.replace(b"\r\n", b"\n")) == blobs[f]:
+                problems.append(f"protected file {f}: line endings differ from lock commit {sha} "
+                                f"(CRLF; check out with core.autocrlf=false)")
+            else:
+                problems.append(f"protected file {f} differs from lock commit {sha}")
+    r = subprocess.run(["git", "show", f"{sha}:docs/EXPERIMENT_005_PREREGISTRATION.md"], cwd=ROOT,
+                       capture_output=True, text=True, encoding="utf-8")
+    if r.returncode != 0 or normalise_prereg(r.stdout) != normalise_prereg(PREREG.read_text(encoding="utf-8")):
+        problems.append(f"preregistration text differs from lock commit {sha} (beyond the Lock commit line)")
+    return problems
+
+
+def preflight() -> list[str]:
+    """Everything that must hold before a stage may compute: the lock, the untracked-file / shadowing policy and
+    the exact dependency versions and origins (neurogenesis/exp005_preflight.py)."""
+    from . import exp005_preflight as P
+    problems = check_lock()
+    problems += P.untracked_problems(ROOT, frozenset(LOCKED_FILES))
+    problems += P.dependency_problems({"cma": CONFIG["g2"]["cma_version"], "numpy": P.NUMPY_REQUIRED}, ROOT)
+    problems += P.package_origin_problem(ROOT)
     return problems
 
 
@@ -711,8 +780,82 @@ def _g2_secondary_job(args):
     return g2_secondary(*args)
 
 
+# ---- upstream provenance -------------------------------------------------------------------------------------
+# The registered stage dependencies: the upstream stage files each stage reads (exactly what _execute loads).
+STAGE_INPUTS = {"g4": (), "g2_planted": (), "g2": ("g2_planted",), "g2_secondary": ("g2",), "g3_dev": ("g2",),
+                "g3": ("g3_dev",), "g5_dev": ("g3",), "g5": ("g5_dev", "g3_dev")}
+_VERIFIED: dict = {}          # name -> parsed upstream result, parsed from exactly the bytes that were hashed
+
+
 def _load(name):
-    return json.loads((OUT / f"{name}.json").read_text())
+    """An upstream stage result. Only results verified by verify_inputs (hash, manifest, lock, CONFIG, chain) are
+    served, parsed from the very bytes that were hashed; anything else refuses."""
+    if name not in _VERIFIED:
+        raise SystemExit(f"upstream result {name} was not verified before use (verify_inputs)")
+    return _VERIFIED[name]
+
+
+def _verify_upstream(name: str, chain: dict, problems: list, parsed: dict) -> None:
+    if name in chain:
+        return
+    rel = f"results/experiment_005/{name}.json"
+    entry = dict(path=rel, sha256=None, manifest=f"results/experiment_005/manifest_{name}.json", manifest_sha256=None,
+                 produced_by_run=None)
+    chain[name] = entry
+    n0 = len(problems)
+    f, mf = OUT / f"{name}.json", OUT / f"manifest_{name}.json"
+    if not f.is_file():
+        problems.append(f"missing upstream result {rel} (stage {name} must complete first)")
+        return
+    data = f.read_bytes()
+    entry["sha256"] = hashlib.sha256(data).hexdigest()
+    if not mf.is_file():
+        problems.append(f"{rel}: its manifest is missing, so its provenance cannot be established")
+        return
+    mdata = mf.read_bytes()
+    entry["manifest_sha256"] = hashlib.sha256(mdata).hexdigest()
+    try:
+        man = json.loads(mdata)
+    except ValueError:
+        problems.append(f"{entry['manifest']} is not valid JSON")
+        return
+    entry["produced_by_run"] = (man.get("telemetry") or {}).get("run_id")
+    if man.get("experiment") != f"exp005_{name}":
+        problems.append(f"{entry['manifest']} belongs to {man.get('experiment')!r}, not exp005_{name}")
+    if man.get("result_sha256") is None:
+        problems.append(f"{entry['manifest']} records no result hash (provenance unavailable)")
+    elif man["result_sha256"] != entry["sha256"]:
+        problems.append(f"{rel} was modified or replaced after it was produced "
+                        f"(sha256 {entry['sha256'][:12]}, manifest records {man['result_sha256'][:12]})")
+    if man.get("prereg_lock_commit") != prereg_lock_commit():
+        problems.append(f"{rel} was produced under lock {man.get('prereg_lock_commit')}, not the current lock")
+    if man.get("config_sha256") != config_sha256():
+        problems.append(f"{rel} was produced under a different CONFIG (sha256 {str(man.get('config_sha256'))[:12]})")
+    if man.get("model_file_sha256") != MODEL_SHA256:
+        problems.append(f"{rel} was produced with different model files")
+    rec = man.get("inputs")
+    if not isinstance(rec, dict) or set(rec) != set(STAGE_INPUTS.get(name, ())):
+        problems.append(f"{entry['manifest']}: recorded inputs {sorted(rec) if isinstance(rec, dict) else rec} do not match "
+                        f"the registered dependencies of {name} {list(STAGE_INPUTS.get(name, ()))}")
+        rec = {}
+    for up, r in rec.items():
+        _verify_upstream(up, chain, problems, parsed)
+        now = chain[up]["sha256"]
+        if now is not None and r.get("sha256") != now:
+            problems.append(f"results/experiment_005/{up}.json changed after {name} consumed it (recorded "
+                            f"{str(r.get('sha256'))[:12]}, now {now[:12]}): rerun {name}, reported as a deviation, first")
+    if len(problems) == n0:
+        parsed[name] = json.loads(data)
+
+
+def verify_inputs(stage: str) -> tuple[dict, dict, dict, list]:
+    """(parsed direct inputs, direct-input provenance, full verified chain, problems) for a stage. G4 and
+    G2-planted have no upstream inputs."""
+    chain, problems, parsed = {}, [], {}
+    for name in STAGE_INPUTS[stage]:
+        _verify_upstream(name, chain, problems, parsed)
+    direct = {n: chain[n] for n in STAGE_INPUTS[stage]}
+    return {n: parsed[n] for n in STAGE_INPUTS[stage] if n in parsed}, direct, chain, problems
 
 
 def config_sha256() -> str:
@@ -785,17 +928,47 @@ def _execute(stage: str, workers: int, run=None) -> dict:
     return result
 
 
-def _run_meta(stage: str, workers: int) -> dict:
-    import platform
+def _run_meta(stage: str, workers: int, inputs: dict, environment: dict) -> dict:
     import sys
-    import cma
     from .experiment_runner import git_revision
     return dict(experiment="005", protocol="docs/EXPERIMENT_005_PREREGISTRATION.md",
                 prereg_lock_commit=prereg_lock_commit(), source=git_revision(), config_sha256=config_sha256(),
                 model_hashes_match=model_file_hashes() == MODEL_SHA256, workers=int(workers),
                 seeds_confirm=CONFIG["seeds_confirm"], seeds_dev=CONFIG["seeds_dev"],
-                python=sys.version.split()[0], numpy=np.__version__, cma=cma.__version__,
-                platform=platform.platform(), argv=sys.argv[1:])
+                python=environment.get("python"), numpy=environment.get("numpy"), cma=environment.get("cma"),
+                platform=environment.get("platform"), environment=environment, preflight="passed",
+                inputs=inputs, argv=sys.argv[1:])
+
+
+def stage_manifest(stage: str, result: dict, t0: float, inputs: dict, chain: dict, environment: dict,
+                   run_id: str | None) -> dict:
+    from .experiment_runner import json_bytes
+    m = manifest("exp005_" + stage, CONFIG, CONFIG["seeds_confirm"], t0)
+    m["model_file_sha256"] = model_file_hashes()
+    m["prereg_lock_commit"] = prereg_lock_commit()
+    m["cma_version"] = environment.get("cma")
+    m["config_sha256"] = config_sha256()
+    m["telemetry"] = dict(enabled=run_id is not None, run_id=run_id)
+    m["environment"] = environment
+    m["preflight"] = "passed"
+    m["inputs"] = inputs                       # exact upstream files consumed: path + sha256 (direct dependencies)
+    m["inputs_chain"] = chain                  # every upstream file verified transitively at start
+    m["result_sha256"] = hashlib.sha256(json_bytes(result)).hexdigest()
+    return m
+
+
+def _write_stage_outputs(stage: str, result: dict, m: dict, run) -> None:
+    """Atomic writes in this order: per-run copies, the stage file, then its manifest (the commit point). Each file is
+    either its previous or its new complete version. A failure before the stage file is replaced leaves the previous
+    stage file and manifest intact and consistent. A failure between the two replaces leaves the new stage file next
+    to the old manifest: that pair's hashes disagree, so every downstream stage refuses it and the dashboard flags it;
+    the new result is in runs/<id>/result.json, the previous one in the earlier run's copy."""
+    if run is not None:
+        save_json(run.dir / "result.json", result)
+        save_json(run.dir / "manifest.json", m)
+    if save_json(OUT / f"{stage}.json", result) != m["result_sha256"]:
+        raise RuntimeError("stage file hash does not match its manifest")
+    save_json(OUT / f"manifest_{stage}.json", m)
 
 
 def main() -> None:
@@ -808,30 +981,27 @@ def main() -> None:
     if not a.approved:
         raise SystemExit("Experiment 005 is pre-registered but NOT approved for execution. Pass --approved only "
                          "after explicit researcher approval.")
-    problems = check_lock()
+    problems = preflight()
     if problems:
-        raise SystemExit("refusing to run: " + "; ".join(problems))
+        raise SystemExit("refusing to run (preflight): " + "; ".join(problems))
+    parsed, inputs, chain, problems = verify_inputs(a.stage)
+    if problems:
+        raise SystemExit("refusing to run (upstream provenance): " + "; ".join(problems))
+    _VERIFIED.clear()
+    _VERIFIED.update(parsed)
+    from .exp005_preflight import environment_record
+    env = environment_record()
     t0 = time.time()
     OUT.mkdir(parents=True, exist_ok=True)
     run = None
     if not a.no_telemetry:
         from .exp005_telemetry import Run
-        run = Run(OUT, a.stage, meta=_run_meta(a.stage, a.workers))
+        run = Run(OUT, a.stage, meta=_run_meta(a.stage, a.workers, inputs, env))
     try:
         result = _execute(a.stage, a.workers, run)
         _phase(run, "saving")
-        save_json(OUT / f"{a.stage}.json", result)
-        m = manifest("exp005_" + a.stage, CONFIG, CONFIG["seeds_confirm"], t0)
-        m["model_file_sha256"] = model_file_hashes()
-        m["prereg_lock_commit"] = prereg_lock_commit()
-        import cma
-        m["cma_version"] = cma.__version__
-        m["config_sha256"] = config_sha256()
-        m["telemetry"] = dict(enabled=run is not None, run_id=run.id if run else None)
-        save_json(OUT / f"manifest_{a.stage}.json", m)
-        if run is not None:                       # per-run copies, so a rerun never overwrites history
-            save_json(run.dir / "result.json", result)
-            save_json(run.dir / "manifest.json", m)
+        m = stage_manifest(a.stage, result, t0, inputs, chain, env, run.id if run else None)
+        _write_stage_outputs(a.stage, result, m, run)
     except SystemExit as e:
         if run is not None:
             run.end("refused", message=str(e))
@@ -845,7 +1015,7 @@ def main() -> None:
             run.end("failed", message=f"{type(e).__name__}: {e}")
         raise
     if run is not None:
-        run.end("completed", result_file=f"results/experiment_005/{a.stage}.json",
+        run.end("completed", result_file=f"results/experiment_005/{a.stage}.json", result_sha256=m["result_sha256"],
                 outcome={k: v for k, v in result.items() if k != "rows"})
 
 

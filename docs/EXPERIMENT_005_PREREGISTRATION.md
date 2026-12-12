@@ -8,7 +8,7 @@
 | Code | `neurogenesis/exp005.py`: experiment code only; no model file is modified. |
 | Companion documents | `EXPERIMENT_005_ANALYSIS_PLAN.md` (statistics and reporting), `EXPERIMENT_005_COMPUTE_BUDGET.md` (cost) |
 | Source of values | Every pre-registered value is in `CONFIG` (`neurogenesis/exp005.py`), quoted verbatim in §11. `tests/test_exp005_protocol.py` fails if the two differ. |
-| Lock | Lock commit: `ae859bcca40588a94342abf1a535a25170bb3f56`. This is recorded in the commit after the final preregistration commit. Earlier locks are listed in §12 (lock history). At run time the code refuses to execute unless every locked file is identical to the lock commit, and this document's text matches its lock-commit version except for this line. Locked files: the model files, `exp005.py`, `exp005_telemetry.py`, `metrics.py`, `experiment_runner.py`, the protocol and telemetry tests, the analysis plan, the compute budget and `requirements.txt` (`LOCKED_FILES`). |
+| Lock | Lock commit: `PENDING`. This is recorded in the commit after the final preregistration commit. Earlier locks are listed in §12 (lock history). Before any computation every stage runs `preflight()` and refuses on any problem: every locked file must be byte-identical to its blob in the lock commit (compared with the lock commit, not HEAD; deletions and line-ending changes included), and this document's text must match its lock-commit version except for this line; no untracked importable file or shadowing module may be present; cma and NumPy must be exactly the pinned versions, imported from site-packages (§9b). Locked files (`LOCKED_FILES`, 35): the model files; every repository module the execution path imports or can statically reach; every file G1 executes (all `tests/*.py`, the modules and scripts they import or run, `pytest.ini`); the analysis plan, the compute budget, `requirements.txt` and the hardening baseline snapshot. Scope and exclusions with reasons: `docs/EXPERIMENT_005_HARDENING.md` §2. |
 
 **Inherited researcher decisions (2026-12-12):**
 - DOC1–DOC14 are accepted. B1–B5 stay unadopted.
@@ -67,7 +67,7 @@ G3 passes at σ-set S ≠ ∅ ─► G5 causal vs v03 at one cell chosen on dev 
 - `scripts/v05_reference_check.py` reports worst weight difference < 1e-12 and 0 mismatches;
 - model-file hashes equal `MODEL_SHA256`.
 
-Record the execution commit SHA next to the preregistration SHA. Any failure: STOP.
+Record the execution commit SHA next to the preregistration SHA. Any failure: STOP. G1 is exactly `pytest tests` (the locked test modules; the dashboard's own tests live in `dashboard/tests/` and are not part of G1), run with `-W error::DeprecationWarning`.
 
 **G1 record taken before the Experiment 005 files were added** (commit 9e799a4832b7f7ee9c07c5ee696b8608f66c0893; Python 3.13.18, NumPy 2.5.5, Linux). The protocol tests are re-run at the lock commit named in the header table.
 ```
@@ -270,12 +270,12 @@ A C1–C4 contrast passes if it is Holm-rejected (one-sided p ≤ its Holm level
 | # | Safeguard | Enforcement |
 |---|---|---|
 | 1 | No confirmatory seed tuning | all selection functions read dev-seed results only (`g3_dev`, `g5_dev` stages); confirmatory stages read the saved selection |
-| 2 | No threshold changes after results | thresholds live in `CONFIG`; the test locks them to §11 of this document; the decision functions apply them mechanically. **The run refuses unless every locked file is byte-identical to the lock commit** (`check_lock`). |
+| 2 | No threshold changes after results | thresholds live in `CONFIG`; the test locks them to §11 of this document; the decision functions apply them mechanically. **The run refuses unless every locked file is byte-identical to the lock commit** (`check_lock`, part of `preflight`, §9b). |
 | 3 | Save raw per-seed results | every job returns a per-seed record; stages save all rows to `results/experiment_005/<stage>.json`. With telemetry (default), every completed job's row is also appended to `runs/<run_id>/rows.jsonl` the moment it finishes (§9a) |
-| 4 | Save configurations and seeds | `manifest_<stage>.json`: full CONFIG, its SHA-256, seeds, commit, versions; per-run copies in `runs/<run_id>/` so a rerun never overwrites an earlier run |
+| 4 | Save configurations and seeds | `manifest_<stage>.json`: full CONFIG, its SHA-256, seeds, commit, versions; per-run copies in `runs/<run_id>/` so a rerun never overwrites an earlier run. All result files are written atomically, and each manifest records the SHA-256 of its stage file and of every upstream file the stage consumed (§9b) |
 | 5 | Save failed optimisation runs | all restarts per job saved (the 3 planned plus any reallocation restarts, §5), with stop reasons and curves; planted problems saved even when not constructible. If a later job crashes, completed jobs are already on disk (§9a) |
 | 6 | Report actual CPU time | `cpu_s` per job (process time) plus stage wall time in the manifest; per-job wall time and a heartbeat in the event log; compared with the budget |
-| 7 | Software versions and SHAs | manifest records the commit, `source_dirty`, Python, NumPy, cma, and model-file hashes. **Refuses to run if the model hashes differ.** |
+| 7 | Software versions and SHAs | manifest records the commit, `source_dirty`, Python, NumPy, cma, and model-file hashes. **Refuses to run if the model hashes differ**, or unless cma 4.6.0 and NumPy 2.5.5 are installed and imported from site-packages (§9b). The full environment (including BLAS/LAPACK) is recorded with every run. |
 | 8 | Reproducible | all randomness from `rng_for(seed, stream, …)` plus a pycma seed derived from stream 27; single-threaded BLAS; deterministic job order |
 | 9 | Weight movement ≠ learning | Δw is a secondary descriptive measure only; no decision reads it |
 | 10 | Learning must improve the network's own decision against controls | every decision uses the network's own argmax accuracy vs fixed and shuffled controls |
@@ -296,7 +296,25 @@ Added before any execution, at the researcher's request (2026-12-12), together w
   - a failing job leaves every completed job in `rows.jsonl` and records a job_error with its traceback.
 - **Overhead** (measured, compute budget §6): about 0.2 s per stage (worker start-up) plus about 0.2 ms per event. This is negligible against the ≈ 1.35 CPU-h budget.
 - **Disabling.** `--no-telemetry` runs the stage exactly as before (no `runs/` directory). The default is telemetry on.
+- **Telemetry failures are reported, never fatal.** A failed log write is counted and reported (`telemetry_error` events; `telemetry_error_count`, `telemetry_errors`, `rows_complete` in run_end). The heartbeat survives its own failures. A cut-off record costs one unparseable line. If run_end cannot be appended it is written to `run_end.json`. Readers distinguish completed, failed, interrupted, refused, running, telemetry failure, corrupted log and stale.
 - **Status is never decided by telemetry.** Verdicts come only from the decision functions and the saved stage files. A dashboard reading these logs is an observer with no authority to start, stop or change a run.
+
+## 9b. Pre-execution hardening (preflight, provenance, atomic writes)
+
+Added before any execution, at the researcher's request (2026-12-12), together with the re-lock in §12. Infrastructure only: no equation, scientific function, setting, seed, noise value, statistical test, threshold, stopping condition, trial count or budget changed (evidence: `docs/EXPERIMENT_005_HARDENING.md`).
+
+- **Preflight.** Every stage refuses before any computation, and before a run directory is created, unless `preflight()` reports no problem:
+  - the lock (above);
+  - the untracked-file and import-shadowing policy (P1–P4, `neurogenesis/exp005_preflight.py`);
+  - exact dependencies: `cma==4.6.0` (from CONFIG) and `numpy==2.5.5`, checked by installed version and import origin.
+  - NumPy is pinned because `numpy.random.Generator` streams are not guaranteed identical across NumPy versions.
+- **Upstream provenance.** Each stage's registered inputs are:
+  - g4 and g2_planted: none;
+  - g2 ← g2_planted; g2_secondary ← g2; g3_dev ← g2; g3 ← g3_dev; g5_dev ← g3;
+  - g5 ← g5_dev, g3_dev.
+
+  Before a stage runs, the whole upstream chain is verified: each file's hash against its manifest; the lock, CONFIG and model hashes it was produced under; the inputs it recorded; and that no file it consumed has changed since. Any mismatch refuses. Stages read only the verified bytes. Each manifest records `inputs` and `inputs_chain`. A rerun of an upstream stage therefore forces downstream reruns, which are reported as deviations.
+- **Atomic writes.** Result files are written to a temporary file in the same directory, fsync'ed and moved into place, so a crash or write failure never leaves a partial result. The stage file is written before its manifest (the commit point). A failure between the two leaves a pair whose hashes disagree, which every downstream stage refuses.
 
 **Deviation policy.** Any deviation from this document is reported in the results under "Deviations", with its reason, as in Experiments 001–004. A deviation that would change a decision makes that decision **INCONCLUSIVE**.
 
@@ -438,6 +456,7 @@ Added before any execution, at the researcher's request (2026-12-12), together w
 | Lock commit | Date | Status | Reason |
 |---|---|---|---|
 | `a1c7bca5cfb5195b206d83e2c3115111c221fe6a` | 2026-12-12 | superseded before any execution | first lock |
-| current (header table) | 2026-12-12 | active | researcher-approved additions before any execution: execution telemetry (§9a) and the safeguard 5 wording ("all restarts", not "all 3 restarts"). CONFIG, thresholds, seeds, streams, model files and statistics are unchanged; the CONFIG block in §11 is byte-identical to the a1c7bca block. |
+| `ae859bcca40588a94342abf1a535a25170bb3f56` | 2026-12-12 | superseded before any execution | researcher-approved additions before any execution: execution telemetry (§9a) and the safeguard 5 wording ("all restarts", not "all 3 restarts"). CONFIG, thresholds, seeds, streams, model files and statistics are unchanged; the CONFIG block in §11 is byte-identical to the a1c7bca block. |
+| current (header table) | 2026-12-12 | active | researcher-approved pre-execution hardening after an independent audit (§9b): expanded lock scope (35 files, compared with the lock commit), untracked-file and shadowing policy, exact cma and NumPy pins, upstream provenance, atomic result writes, telemetry failure reporting. CONFIG, thresholds, seeds, streams, model files, scientific functions and statistics are unchanged; the CONFIG block in §11 is byte-identical to the a1c7bca and ae859bc blocks. |
 
-No Experiment 005 stage had run at either lock (`results/experiment_005/` held only instrument checks: `timing.json`, `telemetry_check.json`).
+No Experiment 005 stage had run at any of these locks (`results/experiment_005/` held only instrument checks: timing, telemetry and hardening checks; no stage file, no manifest, no run directory).

@@ -36,15 +36,25 @@ An observer of files already on disk. It reads:
 |---|---|
 | completed / failed / interrupted / refused | the `run_end` event's `status` |
 | running | no `run_end`, and the last event (heartbeat every 10 s) is at most max(60 s, 6 × heartbeat) old |
-| stale | no `run_end`, and no event for longer than that. Presumed killed, e.g. by SIGKILL or power loss, where Python cannot write `run_end` |
+| completed / failed / interrupted / refused (fallback) | `run_end.json`, written when the `run_end` event itself could not be appended |
+| telemetry_failure | no `run_end`, silent for longer than that, and telemetry write failures were recorded first: the process may still be computing, so check it before calling the run interrupted |
+| corrupted_log | no `run_end`, silent, and the event log holds unparseable lines: no completion can be claimed from it |
+| stale | no `run_end`, silent, no recorded telemetry failure and no bad line: killed or crashed (e.g. SIGKILL, power loss), or telemetry stopped without recording why. The dashboard cannot tell which |
 | unreadable | no `run_start` event |
 
 A gate's lifecycle is set in this order:
 
 1. **running**, if any of its runs is running;
-2. otherwise **completed**, if its decision-stage file exists;
-3. otherwise the latest run's failure status;
+2. otherwise the **latest run's status**, if that run did not complete (failed, interrupted, refused, stale, telemetry_failure, corrupted_log), even when an older completed run's stage file is still on disk;
+3. otherwise **completed**, if its decision-stage file exists;
 4. otherwise **pending** (G4, awaiting authorisation), **blocked** (prerequisite stage file missing), or **stopped** (the recorded gate says not to proceed).
+
+Each gate also shows:
+- the latest run and the last completed run;
+- for each stage file: the run that produced it, its SHA-256, whether it matches the hash in its manifest, and the upstream inputs it consumed (as recorded; nothing is recomputed);
+- for each run: event-log integrity (unparseable lines, telemetry write failures, whether `rows.jsonl` is complete, where the final status came from) and the upstream inputs recorded at its start.
+
+A quoted verdict names the run that produced it and whether that is the latest run.
 
 ## Test fixtures
 
@@ -62,11 +72,11 @@ Serving a directory other than `results/` puts the dashboard in fixture mode. In
 If a fixture-flagged run is ever found inside the real `results/`, a warning is shown.
 
 ```bash
-python scripts/make_dashboard_fixtures.py progressed DIR     # completed, failed, interrupted, stale runs
+python scripts/make_dashboard_fixtures.py progressed DIR     # completed, failed, interrupted, stale and telemetry-failure runs; a failed G4 rerun
 ```
 
 ```bash
-python scripts/make_dashboard_fixtures.py inconclusive DIR   # G2 recorded INCONCLUSIVE; G3/G5 stopped
+python scripts/make_dashboard_fixtures.py inconclusive DIR   # G2 recorded INCONCLUSIVE; G3 stopped; a g5_dev run with a corrupted log
 ```
 
 ```bash
@@ -75,13 +85,14 @@ python scripts/make_dashboard_fixtures.py live DIR --jobs 40 --sleep 1.5   # a g
 
 ## Tests
 
-`tests/test_dashboard.py` checks:
+`dashboard/tests/test_dashboard.py` (run with `pytest dashboard/tests`; not part of Experiment 005's G1, which is `pytest tests`) checks:
 
 - loopback binding, read-only HTTP, the Host check and path traversal;
 - that the dashboard code imports no process-control module and writes no files;
 - displayed metrics equal their JSON-pointer values, and real verdict quotes are verified;
 - missing values show as `None`, not 0;
 - fixture labelling;
-- every run status;
+- every run status, including a failed rerun after a completed run, telemetry failure, a corrupted log and a fallback final status;
+- result-file hashes and manifest matches shown as recorded, with mismatches flagged;
 - restart persistence;
 - that the comparison view refuses runs with a different stage, lock or CONFIG hash.

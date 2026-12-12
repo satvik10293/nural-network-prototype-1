@@ -1,0 +1,18 @@
+{
+ "in_process": "83c255d429d8e9e5850cd493e9361e932757c5c035abe82aee82aa1845b4069b",
+ "in_process_s": 79.9,
+ "spawn_1w": "83c255d429d8e9e5850cd493e9361e932757c5c035abe82aee82aa1845b4069b",
+ "spawn_1w_s": 77.6,
+ "spawn_2w": "83c255d429d8e9e5850cd493e9361e932757c5c035abe82aee82aa1845b4069b",
+ "spawn_2w_s": 37.6,
+ "identical": true,
+ "heldout_acc": [
+  0.75,
+  0.75
+ ],
+ "n_restarts": [
+  3,
+  3
+ ],
+ "note": "smoke check, not a registered stage; seeds outside dev/confirm sets"
+}

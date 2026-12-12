@@ -1,4 +1,4 @@
-numpy>=2.0
+numpy==2.5.5
 matplotlib>=3.8
 pytest>=8
 cma==4.6.0

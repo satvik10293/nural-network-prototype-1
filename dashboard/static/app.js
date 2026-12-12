@@ -26,7 +26,24 @@ function fmt(v, kind) {
 }
 const dur = (s) => (s === null || s === undefined ? NA : s < 120 ? `${s.toFixed(0)} s` : s < 7200 ? `${(s / 60).toFixed(1)} min` : `${(s / 3600).toFixed(2)} h`);
 const chip = (t, cls) => `<span class="chip ${cls}">${esc(t)}</span>`;
-const lifeChip = (l) => chip(l || "unknown", "l-" + (l || "none"));
+const lifeChip = (l) => chip((l || "unknown").replace("_", " "), "l-" + (l || "none"));
+function integrityHtml(i) {
+  if (!i) return NA;
+  if (i.ok) return chip("log complete", "l-completed");
+  const bits = [];
+  if (i.telemetry_failed_writes) bits.push(chip(`telemetry failure: ${i.telemetry_failed_writes} write(s) lost`, "l-telemetry_failure"));
+  if (i.bad_lines) bits.push(chip(`corrupted log: ${i.bad_lines} unparseable line(s)`, "l-corrupted_log"));
+  if (!i.rows_complete) bits.push(chip("rows.jsonl incomplete", "l-failed"));
+  return bits.join(" ");
+}
+function filesHtml(e) {
+  if (!e.files) return "";
+  const lr = e.latest_run, lok = e.last_completed_run;
+  const runLink = (id) => id ? `<a href="#/run/${encodeURIComponent(id)}">${esc(id)}</a>` : NA;
+  return `<div class="kv small"><div>latest run</div><div>${lr ? `${runLink(lr.run_id)} ${lifeChip(lr.status)}` : NA}</div>
+    <div>last completed run</div><div>${lok ? runLink(lok.run_id) : NA}</div>
+    ${Object.values(e.files).map((f) => `<div>result ${esc(f.stage)}</div><div>${f.exists ? `${raw(f.path)} · produced by ${f.produced_by_run ? runLink(f.produced_by_run) : '<span class="na">no telemetry run recorded</span>'}${lr && f.produced_by_run && f.produced_by_run !== lr.run_id ? ` ${chip("not from the latest run", "c-inconclusive")}` : ""} · sha256 <span class="mono">${short(f.sha256, 12)}</span> ${f.matches_manifest === true ? '<span class="verified">✓ matches manifest</span>' : f.matches_manifest === false ? chip("does not match manifest", "c-fail") : '<span class="na">no recorded hash</span>'}${f.inputs && Object.keys(f.inputs).length ? `<br>consumed: ${Object.entries(f.inputs).map(([k, v]) => `${esc(k)} <span class="mono">${short(v.sha256, 12)}</span>`).join(", ")}` : ""}` : '<span class="na">not written</span>'}</div>`).join("")}</div>`;
+}
 function verdictHtml(v) {
   if (!v) return chip("no verdict yet", "c-none");
   const mark = v.verified ? '<span class="verified">✓ quoted from source</span>' : '<span class="unverified">UNVERIFIED quote</span>';
@@ -125,7 +142,8 @@ function card(e) {
   const ms = (e.metrics || []).slice(0, 4).map((m) => `<div>${esc(m.label)}</div><div class="mono">${fmt(m.value, m.fmt)}</div>`).join("");
   let live = "";
   if (r) {
-    live = `<div class="kv small"><div>latest run</div><div><a href="#/run/${encodeURIComponent(r.run_id)}">${esc(r.stage)}</a> ${lifeChip(r.status)}</div>
+    live = `<div class="kv small"><div>latest run</div><div><a href="#/run/${encodeURIComponent(r.run_id)}">${esc(r.stage)}</a> ${lifeChip(r.status)}${r.integrity && !r.integrity.ok ? " " + integrityHtml(r.integrity) : ""}</div>
+      ${e.last_completed_run && e.last_completed_run.run_id !== r.run_id ? `<div>last completed</div><div><a href="#/run/${encodeURIComponent(e.last_completed_run.run_id)}">${esc(e.last_completed_run.stage)}</a></div>` : ""}
       <div>started</div><div>${esc(r.started_utc || "")}</div><div>elapsed</div><div>${dur(r.elapsed_s)}</div>
       <div>jobs</div><div>${r.jobs_done ?? NA} / ${r.jobs_total ?? NA}</div>
       <div>seeds with a completed job</div><div>${r.seeds_with_completed_job.length}${e.seeds ? " / " + (e.seeds === "dev" ? 5 : 20) : ""}</div>
@@ -170,6 +188,7 @@ function renderExp(id) {
   <div class="panel stat"><div class="ptitle">9. Statistical analysis</div>${e.verdict && e.verdict.fields ? `<pre>${esc(JSON.stringify(e.verdict.fields, null, 1))}</pre>` : `<p class="muted">${esc(e.verdict_note || "See the results document.")}</p>`}</div>
   <div class="panel dec"><div class="ptitle">10. Registered decision</div><div>${verdictHtml(e.verdict)}</div>${checks ? `<ul class="small">${checks}</ul>` : ""}${e.verdict && e.verdict.source ? `<div class="small">source: ${raw(e.verdict.source)}</div>` : ""}</div>
   <div class="panel"><div class="ptitle">11. Files, logs and commits</div>
+    ${filesHtml(e)}
     ${e.stage_files ? `<div class="kv small">${Object.entries(e.stage_files).map(([st, ok]) => `<div>stage ${esc(st)}</div><div>${ok ? raw("results/experiment_005/" + st + ".json") : `<span class="na">results/experiment_005/${esc(st)}.json: not written</span>`}</div>`).join("")}</div>` : ""}
     ${e.runs && e.runs.length ? `<p class="small">Run logs: ${e.runs.map((r) => `<a href="#/run/${encodeURIComponent(r.run_id)}">${esc(r.run_id)}</a>`).join(", ")}</p>` : ""}
     ${man ? `<div class="kv small"><div>manifest</div><div>${man.available ? raw(man.file) : NA}</div><div>code commit at run</div><div>${commit(man.source && man.source.commit)}</div><div>seeds</div><div>${man.seeds ? esc(man.seeds.length + " (" + man.seeds[0] + "–" + man.seeds[man.seeds.length - 1] + ")") : NA}</div><div>runtime</div><div>${dur(man.runtime_seconds)}</div></div>` : ""}
@@ -233,7 +252,9 @@ function renderRun() {
     <div>last completed job</div><div class="mono small">${lc ? esc(JSON.stringify(lc.key)) : NA}</div>
     <div>CPU of completed jobs</div><div>${dur(hb.cpu_s_done)}</div><div>main process peak RSS</div><div>${hb.main_peak_rss_mb != null ? hb.main_peak_rss_mb.toFixed(0) + " MB" : NA}</div>
     <div>load average</div><div>${hb.loadavg ? esc(hb.loadavg.map((x) => x.toFixed(2)).join(" ")) : NA}</div></div>
-    <div class="mt">${progressBar(r.progress, r.jobs_total ? `${r.jobs_done} of ${r.jobs_total} jobs` : "")}</div>${inflight}</div>
+    <div>event-log integrity</div><div>${integrityHtml(r.integrity)}${r.integrity && r.integrity.final_status_source && r.integrity.final_status_source !== "run_end event" ? ` <span class="small muted">${esc(r.integrity.final_status_source)}</span>` : ""}</div></div>
+    <div class="mt">${progressBar(r.progress, r.jobs_total ? `${r.jobs_done} of ${r.jobs_total} jobs` : "")}</div>${inflight}
+    ${r.integrity && r.integrity.telemetry_errors && r.integrity.telemetry_errors.length ? `<p class="small err">Telemetry write failures (the computation is unaffected; the log is incomplete):</p><ul class="small">${r.integrity.telemetry_errors.map((t) => `<li>${esc(t.utc || "")} ${esc(t.target || "")} ${esc(t.kind || "")}: ${esc(t.error || "")}</li>`).join("")}</ul>` : ""}</div>
   <div class="panel sci"><div class="ptitle">Scientific measurements (recorded per job)</div><div class="pnote">Values copied from each job's result as it completed. Individual jobs are not decisions; only the registered analysis of the full stage is.</div>${scientific(r)}</div>
   <div class="panel stat"><div class="ptitle">Statistical analysis and confidence</div>${r.outcome ? `<pre>${esc(JSON.stringify(r.outcome, null, 1))}</pre>` : `<p class="muted">${NA}: written only when the stage completes (run_end).</p>`}</div>
   <div class="panel dec"><div class="ptitle">Final registered decision</div>${r.recorded_verdict ? verdictHtml({ ...r.recorded_verdict, verified: true }) + `<div class="small">quoted from ${raw(`results/experiment_005/runs/${r.run_id}/result.json`, "result.json")}</div>` : `<p>${NA}${r.status === "running" ? " (run in progress)" : r.status === "completed" ? "" : " (the run did not complete)"}</p>`}</div>
@@ -242,7 +263,10 @@ function renderRun() {
   <div class="panel"><div class="ptitle">Protocol identity and files</div><div class="kv small"><div>lock commit</div><div>${commit(r.protocol.lock_commit)}</div><div>CONFIG sha256</div><div class="mono">${short(r.protocol.config_sha256, 16)}</div>
     <div>code commit</div><div>${commit(r.protocol.source && r.protocol.source.commit)}${r.protocol.source && r.protocol.source.source_dirty ? " " + chip("dirty tree", "c-fail") : ""}</div><div>model hashes match</div><div>${fmt(r.protocol.model_hashes_match)}</div>
     <div>versions</div><div>Python ${esc(r.protocol.python || "?")}, NumPy ${esc(r.protocol.numpy || "?")}, cma ${esc(r.protocol.cma || "?")}</div><div>workers</div><div>${fmt(r.protocol.workers)}</div>
-    <div>events</div><div>${r.n_events}${r.bad_lines ? ` <span class="err">(${r.bad_lines} unparseable lines skipped)</span>` : ""}</div></div>
+    <div>events</div><div>${r.n_events}${r.bad_lines ? ` <span class="err">(${r.bad_lines} unparseable lines skipped)</span>` : ""}</div>
+    <div>preflight</div><div>${r.protocol.preflight ? esc(r.protocol.preflight) : NA}</div>
+    <div>upstream inputs (as recorded at start)</div><div>${r.protocol.inputs == null ? NA : Object.keys(r.protocol.inputs).length ? Object.entries(r.protocol.inputs).map(([k, v]) => `${esc(k)}: ${raw(v.path)} <span class="mono">${short(v.sha256, 16)}</span>${v.produced_by_run ? ` (run ${esc(v.produced_by_run)})` : ""}`).join("<br>") : "none (this stage reads no earlier stage)"}</div>
+    <div>result sha256</div><div class="mono">${r.result_sha256 ? short(r.result_sha256, 16) : NA}</div></div>
     <ul class="small">${r.files.map((f) => `<li>${raw(f)}</li>`).join("")}</ul></div></div>`;
 }
 

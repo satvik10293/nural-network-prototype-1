@@ -12,6 +12,7 @@ Rules this module follows:
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import time
 from pathlib import Path
@@ -26,12 +27,12 @@ _cache: dict = {}
 
 
 # ---- file access ------------------------------------------------------------------------------------
-def _cached(path: Path, loader):
+def _cached(path: Path, loader, kind: str):
     try:
         st = path.stat()
     except OSError:
         return None
-    key = (str(path), st.st_mtime_ns, st.st_size)
+    key = (kind, str(path), st.st_mtime_ns, st.st_size)
     if key not in _cache:
         if len(_cache) > 512:
             _cache.clear()
@@ -45,7 +46,7 @@ def read_json(path: Path):
             return json.loads(p.read_text(encoding="utf-8"))
         except (OSError, ValueError):
             return None
-    return _cached(path, load)
+    return _cached(path, load, "json")
 
 
 def read_text(path: Path):
@@ -54,7 +55,17 @@ def read_text(path: Path):
             return p.read_text(encoding="utf-8")
         except OSError:
             return None
-    return _cached(path, load)
+    return _cached(path, load, "text")
+
+
+def file_sha256(path: Path):
+    """sha256 of a file's bytes (for showing whether a result file matches the hash its manifest recorded)."""
+    def load(p):
+        try:
+            return hashlib.sha256(p.read_bytes()).hexdigest()
+        except OSError:
+            return None
+    return _cached(path, load, "sha256")
 
 
 def read_jsonl(path: Path) -> tuple[list, int]:
@@ -178,6 +189,14 @@ def parse_run(run_dir: Path, now: float | None = None) -> dict:
     events, bad = read_jsonl(run_dir / "events.jsonl")
     start = next((e for e in events if e.get("kind") == "run_start"), None)
     end = next((e for e in reversed(events) if e.get("kind") == "run_end"), None)
+    end_source = "run_end event"
+    if end is None:                                   # fallback written when the run_end event could not be appended
+        fb = read_json(run_dir / "run_end.json")
+        if isinstance(fb, dict) and fb.get("kind") == "run_end":
+            end, end_source = fb, "run_end.json (fallback: the run_end event could not be appended to the log)"
+    tel = [e for e in events if e.get("kind") == "telemetry_error"]
+    tel_count = max(sum(int(e.get("failed_writes") or 0) for e in tel), int((end or {}).get("telemetry_error_count") or 0))
+    rows_complete = (end or {}).get("rows_complete", tel[-1].get("rows_complete") if tel else True)
     pools = [e for e in events if e.get("kind") == "pool_start"]
     done = {e["idx"]: e for e in events if e.get("kind") == "job_done"}
     starts = {e["idx"]: e for e in events if e.get("kind") == "job_start"}
@@ -188,15 +207,25 @@ def parse_run(run_dir: Path, now: float | None = None) -> dict:
     hb = (start or {}).get("heartbeat_s") or 10.0
     stale_after = max(MIN_STALE_S, 6 * float(hb))
     if end is not None:
-        status, status_basis = end.get("status", "unknown"), "run_end event"
+        status, status_basis = end.get("status", "unknown"), end_source
     elif start is None:
-        status, status_basis = "unreadable", "no run_start event"
+        status, status_basis = "unreadable", ("no run_start event" + (f"; {bad} unparseable line(s)" if bad else ""))
     elif last_t is not None and now - last_t <= stale_after:
         status, status_basis = "running", f"last event {now - last_t:.0f} s ago (threshold {stale_after:.0f} s)"
     else:
-        status = "stale"
-        status_basis = (f"no run_end and no event for {now - last_t:.0f} s (threshold {stale_after:.0f} s): "
-                        "presumed interrupted")
+        silent = f"no final status and no event for {now - last_t:.0f} s (threshold {stale_after:.0f} s)"
+        if tel_count:
+            status = "telemetry_failure"
+            status_basis = (f"{silent}; {tel_count} telemetry write failure(s) were recorded before the log went "
+                            "silent, so the run may still be computing: check the process before calling it interrupted")
+        elif bad:
+            status = "corrupted_log"
+            status_basis = (f"{silent}; {bad} unparseable line(s) in the event log: the log is incomplete, "
+                            "and no completion can be claimed from it")
+        else:
+            status = "stale"
+            status_basis = (f"{silent}: the process was killed or crashed, or its telemetry stopped writing without "
+                            "recording why; the log cannot tell which, so no completion is claimed")
     total = sum(p.get("n_jobs", 0) for p in pools) if pools else None
     errored = {e.get("idx") for e in errors}
     open_jobs = sorted(i for i in starts if i not in done and i not in errored)
@@ -218,7 +247,13 @@ def parse_run(run_dir: Path, now: float | None = None) -> dict:
         protocol=dict(lock_commit=s.get("prereg_lock_commit"), config_sha256=s.get("config_sha256"),
                       source=s.get("source"), model_hashes_match=s.get("model_hashes_match"),
                       python=s.get("python"), numpy=s.get("numpy"), cma=s.get("cma"), workers=s.get("workers"),
-                      argv=s.get("argv")),
+                      argv=s.get("argv"), inputs=s.get("inputs"), environment=s.get("environment"),
+                      preflight=s.get("preflight")),
+        integrity=dict(ok=not bad and not tel_count and bool(rows_complete), bad_lines=bad,
+                       telemetry_failed_writes=tel_count, rows_complete=bool(rows_complete),
+                       telemetry_errors=((end or {}).get("telemetry_errors") or
+                                         [x for e in tel for x in (e.get("recent") or [])])[:20],
+                       final_status_source=end_source if end is not None else None),
         jobs_total=total, jobs_done=len(done) if pools else None,
         progress=(len(done) / total) if total else None,
         in_flight=[dict(idx=i, key=starts[i].get("key"), worker_pid=starts[i].get("worker_pid"),
@@ -235,6 +270,7 @@ def parse_run(run_dir: Path, now: float | None = None) -> dict:
         end_message=(end or {}).get("message"),
         outcome=(end or {}).get("outcome"),
         result_file=(end or {}).get("result_file"),
+        result_sha256=(end or {}).get("result_sha256"),
         has_result_copy=(run_dir / "result.json").exists(),
         n_events=len(events),
     )
@@ -316,29 +352,64 @@ def recorded_verdict(stage: str, result: dict | None) -> dict | None:
     return None
 
 
+def stage_file_record(src: Source, stage: str) -> dict:
+    """What is on disk for a stage: the result file, the hash its manifest recorded and the run that produced it.
+    Read and compared only; nothing scientific is recomputed."""
+    f, mf = src.exp005() / f"{stage}.json", src.exp005() / f"manifest_{stage}.json"
+    man = read_json(mf) if mf.exists() else None
+    rec = (man or {}).get("result_sha256")
+    actual = file_sha256(f) if f.exists() else None
+    return dict(stage=stage, exists=f.exists(), path=f"results/experiment_005/{stage}.json", sha256=actual,
+                manifest_exists=man is not None, recorded_sha256=rec,
+                matches_manifest=(actual == rec) if (actual and rec) else None,
+                produced_by_run=((man or {}).get("telemetry") or {}).get("run_id"),
+                inputs=(man or {}).get("inputs"))
+
+
 def gate_status(src: Source, exp: dict, runs: list) -> dict:
+    """Lifecycle of a gate from its runs and files. The latest run decides the displayed state: a failed,
+    interrupted, stale, refused or telemetry-failed latest run is shown as such even when an older completed run's
+    result file is still on disk (that file is reported separately, with the run that produced it)."""
     stages = exp.get("stages") or []
     stage_files = {s: read_json(src.exp005() / f"{s}.json") for s in stages}
-    stage_runs = [r for r in runs if r.get("stage") in stages]
+    files = {s: stage_file_record(src, s) for s in stages}
+    stage_runs = [r for r in runs if r.get("stage") in stages]          # newest first
     running = [r for r in stage_runs if r["status"] == "running"]
+    latest = stage_runs[0] if stage_runs else None
+    last_ok = next((r for r in stage_runs if r["status"] == "completed"), None)
     final = exp.get("decision_stage") or (stages[-1] if stages else None)
+    ffile = files.get(final) or {}
+    origin = (f" (produced by run {ffile['produced_by_run']})" if ffile.get("produced_by_run") else
+              " (no telemetry run recorded for it)") if ffile.get("exists") else ""
     if running:
         lifecycle, basis = "running", f"run {running[0]['run_id']} is running"
+    elif latest is not None and latest["status"] != "completed":
+        lifecycle = latest["status"]
+        basis = f"latest run {latest['run_id']} ({latest['stage']}): {latest['status']}"
+        if ffile.get("exists"):
+            basis += f"; {ffile['path']} is still the result of an earlier run{origin}, not of the latest run"
     elif final and stage_files.get(final) is not None:
-        lifecycle, basis = "completed", f"results/experiment_005/{final}.json exists"
-    elif stage_runs and stage_runs[0]["status"] in ("failed", "interrupted", "stale", "refused"):
-        lifecycle, basis = stage_runs[0]["status"], f"latest run {stage_runs[0]['run_id']}: {stage_runs[0]['status']}"
+        lifecycle, basis = "completed", f"{ffile['path']} exists{origin}"
     else:
         lifecycle, basis = _prerequisite(src, exp)
+        if latest is not None:
+            basis += f"; latest run {latest['run_id']} ({latest['stage']}) completed"
+    for st, fr in files.items():
+        if fr["exists"] and fr["matches_manifest"] is False:
+            basis += f"; WARNING {fr['path']} does not match the hash recorded in its manifest"
     verdict = None
     for s in reversed(stages):
         if stage_files.get(s) is not None and s not in ("g2_secondary",):
             verdict = recorded_verdict(s, stage_files[s])
             if verdict:
                 verdict["source"] = f"results/experiment_005/{s}.json"
+                verdict["source_run"] = files[s]["produced_by_run"]
+                verdict["from_latest_run"] = (latest is not None and files[s]["produced_by_run"] == latest["run_id"])
                 break
     return dict(lifecycle=lifecycle, basis=basis, verdict=verdict,
-                stage_files={s: f is not None for s, f in stage_files.items()},
+                stage_files={s: f is not None for s, f in stage_files.items()}, files=files,
+                latest_run=dict(run_id=latest["run_id"], stage=latest["stage"], status=latest["status"]) if latest else None,
+                last_completed_run=dict(run_id=last_ok["run_id"], stage=last_ok["stage"]) if last_ok else None,
                 runs=[r["run_id"] for r in stage_runs])
 
 
@@ -377,6 +448,7 @@ def experiment_view(src: Source, exp: dict, runs: list) -> dict:
         g = gate_status(src, exp, runs)
         v["lifecycle"], v["lifecycle_basis"] = g["lifecycle"], g["basis"]
         v["verdict"], v["stage_files"], v["runs"] = g["verdict"], g["stage_files"], g["runs"]
+        v["files"], v["latest_run"], v["last_completed_run"] = g["files"], g["latest_run"], g["last_completed_run"]
         if v["verdict"]:
             v["verdict"]["verified"] = True   # quoted directly from the stage file it names
     else:
@@ -390,7 +462,8 @@ def overview(experiments: list) -> dict:
     cats = [(e.get("verdict") or {}).get("category", "none") for e in experiments]
     return dict(total=len(experiments), completed=lc.count("completed"), running=lc.count("running"),
                 pending=lc.count("pending"), blocked=lc.count("blocked"),
-                stopped=lc.count("stopped"), interrupted=sum(x in ("interrupted", "stale") for x in lc),
+                stopped=lc.count("stopped"),
+                interrupted=sum(x in ("interrupted", "stale", "telemetry_failure", "corrupted_log", "refused") for x in lc),
                 failed_runs=lc.count("failed"), proposed=lc.count("proposed"), draft=lc.count("draft"),
                 passed=cats.count("pass"), failed=cats.count("fail"), inconclusive=cats.count("inconclusive"),
                 iterate=cats.count("iterate"), descriptive=cats.count("descriptive"))
@@ -406,7 +479,20 @@ def state(src: Source, now: float | None = None) -> dict:
     if any(not r["schema_ok"] for r in runs):
         warnings.append("Some run logs have an unexpected schema.")
     if any(r["bad_lines"] for r in runs):
-        warnings.append("Some run logs contain unparseable lines (e.g. truncated by a crash); they were skipped.")
+        warnings.append("Some run logs contain unparseable lines (e.g. truncated by a crash); they were skipped "
+                        "and the affected runs are marked as having an incomplete log.")
+    for r in runs:
+        if r["integrity"]["telemetry_failed_writes"]:
+            warnings.append(f"Run {r['run_id']}: {r['integrity']['telemetry_failed_writes']} telemetry write failure(s) "
+                            "recorded; its event log is incomplete (the computation itself is unaffected).")
+    for e in exps:
+        for fr in (e.get("files") or {}).values():
+            if fr["exists"] and fr["matches_manifest"] is False:
+                warnings.append(f"{fr['path']} does not match the result hash recorded in its manifest.")
+        lr = e.get("latest_run")
+        if lr and lr["status"] not in ("completed", "running") and any(fr["exists"] for fr in (e.get("files") or {}).values()):
+            warnings.append(f"{e['id']}: the latest run ({lr['status']}) did not complete; the result file on disk "
+                            "is from an earlier run.")
     stages = [r["stage"] for r in runs if r["status"] == "completed"]
     for s in sorted({x for x in stages if stages.count(x) > 1}):
         warnings.append(f"Stage {s} has more than one completed run; the stage file holds the last one.")

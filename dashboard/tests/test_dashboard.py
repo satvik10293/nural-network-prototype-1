@@ -19,7 +19,7 @@ import pytest
 from dashboard import data, server
 from neurogenesis.exp005_telemetry import Run
 
-REPO = Path(__file__).resolve().parents[1]
+REPO = Path(__file__).resolve().parents[2]
 DASH = REPO / "dashboard"
 
 
@@ -233,12 +233,13 @@ def test_statuses_in_progressed_fixture(progressed):
         by.setdefault((r["stage"], r["status"]), []).append(r)
     assert ("g2", "failed") in by and ("g2", "completed") in by
     assert ("g5_dev", "interrupted") in by and ("g5_dev", "failed") in by
-    assert ("g3", "stale") in by
+    assert ("g3", "stale") in by and ("g4", "failed") in by and ("g5_dev", "telemetry_failure") in by
     failed = by[("g2", "failed")][0]
     assert failed["errors"] and "simulated job failure" in failed["errors"][0]["message"]
     assert failed["in_flight"] == [] and failed["outcome"] is None
     stale = by[("g3", "stale")][0]
-    assert "presumed interrupted" in stale["status_basis"] and stale["in_flight"] == []
+    assert "killed or crashed" in stale["status_basis"] and "cannot tell" in stale["status_basis"]
+    assert stale["in_flight"] == []
     assert _exp(st, "005.G2")["lifecycle"] == "completed"
     assert _exp(st, "005.G2")["verdict"]["text"].startswith("(b) PASS")
     assert _exp(st, "005.G5")["lifecycle"] == "interrupted"
@@ -251,8 +252,80 @@ def test_inconclusive_is_shown_as_recorded_and_downstream_stops(inconclusive):
     assert g2["lifecycle"] == "completed" and "INCONCLUSIVE" in g2["verdict"]["text"]
     assert g2["verdict"]["category"] == "inconclusive"
     assert _exp(st, "005.G3")["lifecycle"] in ("stopped", "blocked")
-    assert _exp(st, "005.G5")["lifecycle"] in ("stopped", "blocked")
     assert st["overview"]["inconclusive"] >= 1
+    # this fixture also holds a g5_dev run whose log went silent with an unparseable line: shown as such, never
+    # as completed and never hidden behind the G2 stop
+    g5 = _exp(st, "005.G5")
+    assert g5["lifecycle"] == "corrupted_log" and g5["verdict"] is None
+    (run,) = [r for r in st["runs"] if r["stage"] == "g5_dev"]
+    assert run["status"] == "corrupted_log" and run["integrity"]["bad_lines"] == 1 and run["integrity"]["ok"] is False
+    assert any("unparseable" in w for w in st["warnings"])
+
+
+# ---- 5b. latest run vs result file; telemetry failures; provenance hashes ---------------------------
+def test_failed_rerun_is_not_shown_as_a_successful_latest_run(progressed):
+    st = data.state(data.Source(progressed))
+    g4 = _exp(st, "005.G4")
+    assert g4["lifecycle"] == "failed"
+    assert g4["latest_run"]["status"] == "failed"
+    rec = g4["files"]["g4"]
+    assert rec["exists"] and rec["matches_manifest"] is True
+    assert rec["produced_by_run"] == g4["last_completed_run"]["run_id"] != g4["latest_run"]["run_id"]
+    assert "still the result of an earlier run" in g4["lifecycle_basis"] and rec["produced_by_run"] in g4["lifecycle_basis"]
+    assert g4["verdict"] is None or g4["verdict"]["from_latest_run"] is False
+    failed = next(r for r in st["runs"] if r["run_id"] == g4["latest_run"]["run_id"])
+    assert failed["errors"] and "simulated job failure" in failed["errors"][0]["message"]
+    assert any("005.G4: the latest run (failed)" in w for w in st["warnings"])
+
+
+def test_telemetry_failure_is_not_a_plain_stale_run(progressed):
+    st = data.state(data.Source(progressed))
+    (r,) = [r for r in st["runs"] if r["status"] == "telemetry_failure"]
+    assert r["integrity"]["telemetry_failed_writes"] == 3 and r["integrity"]["ok"] is False
+    assert "telemetry write failure" in r["status_basis"] and "check the process" in r["status_basis"]
+    assert r["integrity"]["telemetry_errors"][0]["error"].startswith("OSError")
+    assert any("telemetry write failure" in w for w in st["warnings"])
+
+
+def test_final_status_from_run_end_json_fallback(tmp_path):
+    run = Run(tmp_path / "experiment_005", "g4", meta=dict(FX.FAKE), fixture=True, heartbeat_s=10)
+    real = run.events.append
+
+    def fail_run_end(obj):
+        if obj.get("kind") == "run_end":
+            raise OSError(28, "No space left on device (test)")
+        return real(obj)
+    run.events.append = fail_run_end
+    run.end("failed", message="simulated")
+    r = data.parse_run(run.dir, now=time.time() + 3600)
+    assert r["status"] == "failed" and "run_end.json" in r["status_basis"]
+    assert r["integrity"]["final_status_source"].startswith("run_end.json")
+
+
+def test_provenance_hashes_are_displayed_as_recorded(progressed, tmp_path):
+    st = data.state(data.Source(progressed))
+    g3 = _exp(st, "005.G3")
+    rec = g3["files"]["g3"]
+    assert rec["sha256"] == data.file_sha256(progressed / "experiment_005" / "g3.json") == rec["recorded_sha256"]
+    run = next(r for r in st["runs"] if r["run_id"] == rec["produced_by_run"])
+    up = run["protocol"]["inputs"]["g3_dev"]
+    assert up["sha256"] == data.file_sha256(progressed / "experiment_005" / "g3_dev.json")
+    assert rec["inputs"] == run["protocol"]["inputs"]
+    g4run = next(r for r in st["runs"] if r["stage"] == "g4")
+    assert g4run["protocol"]["inputs"] == {}
+    # a result file altered after its manifest was written is flagged, and its recorded verdict is still quoted
+    import shutil
+    copy = tmp_path / "copy"
+    shutil.copytree(progressed, copy)
+    f = copy / "experiment_005" / "g3.json"
+    f.write_bytes(f.read_bytes().replace(b"\n", b"\n ", 1))
+    data._cache.clear()
+    st2 = data.state(data.Source(copy))
+    g3b = _exp(st2, "005.G3")
+    assert g3b["files"]["g3"]["matches_manifest"] is False
+    assert "does not match the hash recorded in its manifest" in g3b["lifecycle_basis"]
+    assert any("does not match" in w for w in st2["warnings"])
+    assert g3b["verdict"]["text"] == g3["verdict"]["text"]
 
 
 def test_running_then_stale_then_completed(tmp_path):

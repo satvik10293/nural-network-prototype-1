@@ -13,6 +13,7 @@ Serve with:  python -m dashboard --fixtures DIR
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import sys
 import time
@@ -22,7 +23,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 from neurogenesis.exp005_telemetry import Run  # noqa: E402
-from neurogenesis.experiment_runner import save_json  # noqa: E402
+from neurogenesis.experiment_runner import json_bytes, save_json  # noqa: E402
 
 REAL_RESULTS = (ROOT / "results").resolve()
 FAKE = dict(experiment="005", protocol="TEST FIXTURE", prereg_lock_commit="f" * 40, config_sha256="fixture-config-1",
@@ -62,14 +63,31 @@ def g2_job(args):
 
 def g4_job(args):
     seed, memory, si = args
+    if memory == "boom":
+        raise RuntimeError("TEST FIXTURE: simulated job failure")
     sigma = [0.0, 0.03, 0.1, 0.3][si]
     return dict(fixture=True, seed=seed, memory=memory, sigma=sigma, n_trials=20, mi_plugin=0.0, mi_miller_madow=0.0,
                 mi_shuffle_mean=0.0, mi_minus_shuffle=0.0, reward_rate=0.25, sd_step=sigma * 0.1, sd_sum=sigma * 0.3,
                 signal_of_noisy_mean=0.002, cpu_s=0.0)
 
 
+def fixture_inputs(root, stage):
+    """Provenance of the upstream files a stage reads (same registered dependency table as exp005)."""
+    from neurogenesis.exp005 import STAGE_INPUTS
+    out = {}
+    for up in STAGE_INPUTS.get(stage, ()):
+        f = root / "experiment_005" / f"{up}.json"
+        man = json.loads((root / "experiment_005" / f"manifest_{up}.json").read_text()) if \
+            (root / "experiment_005" / f"manifest_{up}.json").exists() else {}
+        out[up] = dict(path=f"results/experiment_005/{up}.json",
+                       sha256=hashlib.sha256(f.read_bytes()).hexdigest() if f.exists() else None,
+                       produced_by_run=(man.get("telemetry") or {}).get("run_id"))
+    return out
+
+
 def run_stage(root, stage, fn, jobs, fields, status, result=None, config="fixture-config-1", age_s=0.0):
-    meta = dict(FAKE, config_sha256=config)
+    inputs = fixture_inputs(root, stage)
+    meta = dict(FAKE, config_sha256=config, inputs=inputs, preflight="TEST FIXTURE (not run)")
     run = Run(root / "experiment_005", stage, meta=meta, fixture=True, heartbeat_s=10)
     try:
         run.map(fn, jobs, 0, fields)
@@ -77,9 +95,14 @@ def run_stage(root, stage, fn, jobs, fields, status, result=None, config="fixtur
         run.end("failed", message=f"RuntimeError: {e}")
         return run
     if status == "completed":
+        man = dict(experiment=f"exp005_{stage}", fixture=True, prereg_lock_commit=FAKE["prereg_lock_commit"],
+                   config_sha256=config, telemetry=dict(enabled=True, run_id=run.id), inputs=inputs,
+                   result_sha256=hashlib.sha256(json_bytes(result)).hexdigest())
         save_json(run.dir / "result.json", result)
+        save_json(run.dir / "manifest.json", man)
         save_json(root / "experiment_005" / f"{stage}.json", result)
-        run.end("completed", result_file=f"results/experiment_005/{stage}.json",
+        save_json(root / "experiment_005" / f"manifest_{stage}.json", man)
+        run.end("completed", result_file=f"results/experiment_005/{stage}.json", result_sha256=man["result_sha256"],
                 outcome={k: v for k, v in result.items() if k != "rows"})
     elif status == "interrupted":
         run.end("interrupted", message="KeyboardInterrupt (TEST FIXTURE)")
@@ -137,6 +160,30 @@ def build_progressed(root: Path) -> None:
     run_stage(root, "g5_dev", learning_job, [(601, "causal", 0.2, 0.1, 0.0), (601, "boom", 0.2, 0.1, 0.0)],
               ("seed", "arm", "eta", "sigma"), "failed")
     run_stage(root, "g5_dev", learning_job, [(601, "causal", 0.2, 0.1, 0.0)], ("seed", "arm", "eta", "sigma"), "interrupted")
+    # a G4 rerun that fails after an earlier G4 run completed: the old g4.json stays on disk
+    run_stage(root, "g4", g4_job, g4[:3] + [(999, "boom", 0)], ("seed", "memory", "sigma_index"), "failed")
+    telemetry_failure_run(root)
+
+
+def telemetry_failure_run(root):
+    """A g5_dev run whose heartbeat writes fail (real Run, failures injected into its log writer); the log then goes
+    silent without a final status, as when telemetry stops writing while the computation may still be going."""
+    run = Run(root / "experiment_005", "g5_dev", meta=dict(FAKE, inputs=fixture_inputs(root, "g5_dev")), fixture=True,
+              heartbeat_s=0.05)
+    real = run.events.append
+    state = {"n": 0}
+
+    def flaky(obj):
+        if obj.get("kind") == "heartbeat" and state["n"] < 3:
+            state["n"] += 1
+            raise OSError(28, "No space left on device (TEST FIXTURE: injected)")
+        return real(obj)
+    run.events.append = flaky
+    time.sleep(0.4)
+    run.map(learning_job, [(601, "causal", 0.2, 0.1, 0.0)], 0, ("seed", "arm", "eta", "sigma"))
+    run._stop.set()
+    run._hb.join(timeout=5)
+    age(run.dir, 3600.0)
 
 
 def build_inconclusive(root: Path) -> None:
@@ -152,6 +199,15 @@ def build_inconclusive(root: Path) -> None:
             for lv in ("a_output_only", "b_all")}
     run_stage(root, "g2", g2_job, g2, ("seed", "memory", "level", "planted"), "completed",
               dict(fixture=True, rows=[g2_job(j) for j in g2], outcomes=outs, gate="STOP_REPORT: G2 inconclusive"))
+    corrupted_run(root)
+
+
+def corrupted_run(root):
+    """A g5_dev run whose event log ends in a record cut off mid-write and has no final status."""
+    run = run_stage(root, "g5_dev", learning_job, [(601, "causal", 0.2, 0.1, 0.0)],
+                    ("seed", "arm", "eta", "sigma"), "stale", age_s=3600.0)
+    with open(run.dir / "events.jsonl", "a", encoding="utf-8") as f:
+        f.write('{"schema":"neurogenesis.exp005.telemetry/1","kind":"job_do')
 
 
 def live(root: Path, n: int, sleep: float) -> None:

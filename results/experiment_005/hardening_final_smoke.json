@@ -1,0 +1,24 @@
+{
+ "note": "infrastructure check on smoke seed 9001; not an Experiment 005 stage",
+ "outputs": {
+  "g4_job:none:0": "76dc98436bb350e6234f92d0f45dafb66b0aa36eea681d3fda3fc19519717f19",
+  "g4_job:none:1": "7facc60dc1d842284ebacc3453d2837fe6870f5b043be6e1fcb3ee753eed7de4",
+  "g4_job:none:2": "ca8b30f7873a7272d8e54b3dd8b03861bf64da0fab3815db8f647810fdf1547a",
+  "g4_job:none:3": "205dcd581a158b5afda0527a96ba366b30f3276bd7a3e1c63b69bda6dbc5b5ea",
+  "g4_signal:none": "872bb4c7c8947c9ae2cd71dc59e35f901600489a2762abdbd3aa93b8b13bc740",
+  "g4_job:dual:0": "871db9f30fbff744ca0ca3efe8147db063a45a5db59d5abcac3e95614618f43e",
+  "g4_job:dual:1": "9a3639f4d1c224c0ffcaae034708d30efc7e253b6a6771356197a77c06b505f2",
+  "g4_job:dual:2": "b596f159d3f3437a36bdfc3ffbe25c1eee688f752494a2b654fd35a03cb1134d",
+  "g4_job:dual:3": "271183fc027b728169135440e4f81e3c3242793709e04761f860ac0e53dfa9e8",
+  "g4_signal:dual": "a0250da6b3399a3c64086e929dd24185667c555ddcf3c457ef206f7b60626cac",
+  "learning_job:causal": "8dfd568d25e4267d97b80898a7e7c5ed3929b37ecc849d5357a5a48023717455",
+  "learning_job:v03": "a76b327b0497921da38304fa46e861b3a4bec28c9f3e96437d83e479d07fdd83",
+  "learning_job:fixed": "e20d1178345f5ec279872606ce0167e15b734c05de7a08845774c3b1d47eaf39",
+  "learning_job:shuffled": "f6e9b1f36e42ae89d54df5a65135152ed13556ec54e87ee70d9fd59a82a3c6da",
+  "learning_job:supervised": "23691c7581001958555ff96e3d5b4a5f7687499555b73a50e1e60ac9becbf1c2",
+  "learning_job:shuffled_supervised": "461f2c07fe0c303f8b1fd0fe162ffc24e2e844633c9ebbc225ae87e270875268",
+  "g2_job:none:a_output_only": "1c80b4c8a85c49d57cd138a04a132aa41e26b1105b0755edf00c869c97252b5f"
+ },
+ "combined_sha256": "99637c4800c9191d2fdeb475784439db71fff95790a7bfbeaa4eb52d8b81efa3",
+ "seconds": 47.0
+}

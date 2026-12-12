@@ -52,7 +52,7 @@ h3 { font-size: 14px; margin: 0 0 6px; }
 .c-iterate { color: var(--iter); } .c-descriptive, .c-none { color: var(--desc); }
 .l-completed { color: var(--pass); } .l-running { color: var(--run); } .l-pending { color: var(--inc); }
 .l-blocked, .l-stopped, .l-proposed, .l-draft, .l-evidence, .l-locked { color: var(--block); }
-.l-failed, .l-interrupted, .l-stale, .l-refused, .l-unreadable { color: var(--fail); }
+.l-failed, .l-interrupted, .l-stale, .l-refused, .l-unreadable, .l-telemetry_failure, .l-corrupted_log { color: var(--fail); }
 .verified { color: var(--pass); font-size: 11px; } .unverified { color: var(--fail); font-weight: 700; font-size: 11px; }
 .na { color: var(--muted); font-style: italic; }
 table { border-collapse: collapse; width: 100%; background: var(--panel); }

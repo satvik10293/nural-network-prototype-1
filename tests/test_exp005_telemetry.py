@@ -85,7 +85,7 @@ def _smoke_config(monkeypatch, tmp_path):
     cfg["g4"]["reps_per_cell"], cfg["g4"]["n_shuffles"] = 4, 5
     monkeypatch.setattr(X, "CONFIG", cfg)
     monkeypatch.setattr(X, "OUT", tmp_path)
-    monkeypatch.setattr(X, "check_lock", lambda: [])
+    monkeypatch.setattr(X, "preflight", lambda: [])
 
 
 def test_main_stage_output_identical_with_and_without_telemetry(monkeypatch, tmp_path):

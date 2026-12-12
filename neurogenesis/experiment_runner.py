@@ -54,9 +54,57 @@ def to_jsonable(obj: Any) -> Any:
     return obj
 
 
-def save_json(path: Path, obj: Any) -> None:
+def json_bytes(obj: Any) -> bytes:
+    """The exact bytes save_json writes (format unchanged: indent=1, insertion order, trailing newline, ASCII)."""
+    return (json.dumps(to_jsonable(obj), indent=1, sort_keys=False) + "\n").encode("utf-8")
+
+
+def save_json(path: Path, obj: Any) -> str:
+    """Atomic JSON write; returns the sha256 of the bytes written.
+
+    The object is serialised completely first, written to a unique temporary file in the destination directory,
+    flushed and fsync'ed, and only then moved over the destination with os.replace (atomic on POSIX and on Windows
+    within one volume). If any step fails the previous file is untouched and the temporary file is removed, so a
+    destination is either the previous complete file or the new complete file, never a partial one. On POSIX the
+    directory is fsync'ed afterwards so the rename itself survives power loss (not available on Windows).
+    Bytes are LF-terminated on every platform (all existing results were written on Linux with LF)."""
+    import hashlib
+    import tempfile
+    data = json_bytes(obj)                          # serialisation errors happen before anything touches disk
+    path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(to_jsonable(obj), indent=1, sort_keys=False) + "\n")
+    fd, tmp = tempfile.mkstemp(dir=path.parent, prefix=f".{path.name}.", suffix=".tmp")
+    try:
+        with os.fdopen(fd, "wb") as f:
+            if os.name != "nt":                     # mkstemp creates 0600; keep the previous / usual mode
+                os.fchmod(f.fileno(), (path.stat().st_mode & 0o777) if path.exists() else 0o644)
+            f.write(data)
+            f.flush()
+            os.fsync(f.fileno())
+        for attempt in range(5):                    # Windows: replace fails while a reader holds the file open
+            try:
+                os.replace(tmp, path)
+                break
+            except PermissionError:
+                if os.name != "nt" or attempt == 4:
+                    raise
+                time.sleep(0.1 * (attempt + 1))
+    except BaseException:
+        try:
+            os.unlink(tmp)
+        except OSError:
+            pass
+        raise
+    if os.name != "nt":
+        try:
+            dfd = os.open(path.parent, os.O_RDONLY)
+            try:
+                os.fsync(dfd)
+            finally:
+                os.close(dfd)
+        except OSError:
+            pass
+    return hashlib.sha256(data).hexdigest()
 
 
 def rng_for(seed: int, *stream: int) -> np.random.Generator:

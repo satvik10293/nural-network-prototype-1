@@ -84,3 +84,11 @@ Measured on this machine (4 CPUs, Python 3.13.18), smoke seed 9001, 16 learning 
 
 For the full protocol this is about 0.2 s per stage plus about 0.4 ms per job (two events): under 2 s of wall time across roughly 1,400 jobs, far below 0.1% of the ≈ 1.35 CPU-h budget. The counts in §5 are unchanged.
 
+**Re-measured after the pre-execution hardening** (`results/experiment_005/hardening_telemetry_check.json`; same script, machine and seed, 2026-12-12):
+- one event write ≈ 0.21 ms;
+- 16 jobs took 6.07–6.48 s without telemetry and 6.11–6.88 s with it;
+- the median difference is −0.03 s, within run-to-run noise (this machine was slower than in the first measurement);
+- the learning-result SHA-256 is identical to the first measurement (`716bf518…`).
+
+The preflight and provenance checks add a fixed, sub-second cost per stage (git calls and hashing). The estimate above is unchanged, and so are the counts in §5.
+
