@@ -131,7 +131,11 @@ Per dev seed × level, report:
 - the preregistration lock commit (the run refuses unless every locked file matches it);
 - start time and wall time.
 
-`<stage>.json` holds every per-seed row and the summed job CPU seconds.
+`<stage>.json` holds every per-seed row and the summed job CPU seconds. The manifest also records the CONFIG SHA-256 and the telemetry run id.
+
+**Per-run telemetry** (preregistration §9a): `results/experiment_005/runs/<run_id>/` holds `events.jsonl`, `rows.jsonl`, `result.json` and `manifest.json`. These are an execution record only. No statistic or decision in this plan reads them; when a stage was run more than once, the results document lists every run and states which one the decision uses (the stage file at `results/experiment_005/<stage>.json`, i.e. the last completed run), and any rerun is reported as a deviation with its reason.
+
+**Comparing runs:** only runs with the same lock commit and CONFIG SHA-256 are comparable.
 
 The results document must list both the preregistration SHA and the execution SHA, and compare actual CPU with `EXPERIMENT_005_COMPUTE_BUDGET.md`.
 
