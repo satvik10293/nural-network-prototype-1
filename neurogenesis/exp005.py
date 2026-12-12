@@ -110,8 +110,9 @@ MODEL_SHA256 = {
 # Files locked to the final preregistration commit (named in EXPERIMENT_005_PREREGISTRATION.md, "Lock commit").
 # At run time they must be identical to that commit, so CONFIG, decision rules, analysis plan, budget and tests
 # cannot be changed after results are seen without the run refusing.
-LOCKED_FILES = MODEL_FILES + ("neurogenesis/exp005.py", "neurogenesis/metrics.py", "neurogenesis/experiment_runner.py",
-                              "tests/test_exp005_protocol.py", "docs/EXPERIMENT_005_ANALYSIS_PLAN.md",
+LOCKED_FILES = MODEL_FILES + ("neurogenesis/exp005.py", "neurogenesis/exp005_telemetry.py", "neurogenesis/metrics.py",
+                              "neurogenesis/experiment_runner.py", "tests/test_exp005_protocol.py",
+                              "tests/test_exp005_telemetry.py", "docs/EXPERIMENT_005_ANALYSIS_PLAN.md",
                               "docs/EXPERIMENT_005_COMPUTE_BUDGET.md", "requirements.txt")
 PREREG = ROOT / "docs" / "EXPERIMENT_005_PREREGISTRATION.md"
 
@@ -690,20 +691,119 @@ def budget_counts() -> dict:
 # =============================================================================================
 # CLI with an approval guard
 # =============================================================================================
-def _pool(fn, jobs, workers):
+def _pool(fn, jobs, workers, run=None, fields=()):
+    """Run jobs; results in job order. workers <= 0 runs in-process. With a telemetry Run the SAME functions
+    receive the SAME arguments; the Run only records events (exp005_telemetry)."""
+    if run is not None:
+        return run.map(fn, jobs, workers, fields)
+    if workers <= 0:
+        return [fn(j) for j in jobs]
     with ProcessPoolExecutor(workers) as ex:
         return list(ex.map(fn, jobs))
+
+
+def _phase(run, name):
+    if run is not None:
+        run.phase(name)
+
+
+def _g2_secondary_job(args):
+    return g2_secondary(*args)
 
 
 def _load(name):
     return json.loads((OUT / f"{name}.json").read_text())
 
 
+def config_sha256() -> str:
+    from .experiment_runner import to_jsonable
+    return hashlib.sha256(json.dumps(to_jsonable(CONFIG), sort_keys=True).encode()).hexdigest()
+
+
+G4_FIELDS = ("seed", "memory", "sigma_index")
+G2_FIELDS = ("seed", "memory", "level", "planted")
+LEARN_FIELDS = ("seed", "arm", "eta", "sigma")
+
+
+def _execute(stage: str, workers: int, run=None) -> dict:
+    """The stage computations (unchanged from the locked a1c7bca version apart from passing `run`)."""
+    conf, dev, grid = CONFIG["seeds_confirm"], CONFIG["seeds_dev"], CONFIG["sigma_grid"]
+    mems = (CONFIG["memory_primary"], CONFIG["memory_secondary"])
+    lc = CONFIG["learning"]
+    result: dict
+    if stage == "g4":
+        rows = _pool(g4_job, [(s, m, si) for m in mems for s in conf for si in range(len(grid))], workers, run, G4_FIELDS)
+        _phase(run, "g4_signal")
+        result = dict(rows=rows, signal={f"{m}:{s}": g4_signal(s, m) for m in mems for s in conf})
+    elif stage == "g2_planted":
+        rows = _pool(g2_job, [(s, mems[0], lv, True) for lv in CONFIG["g2"]["levels"] for s in dev], workers, run, G2_FIELDS)
+        result = dict(rows=rows, validity={lv: g2_planted_validity(rows, lv) for lv in CONFIG["g2"]["levels"]})
+    elif stage == "g2":
+        validity = _load("g2_planted")["validity"]
+        rows = _pool(g2_job, [(s, m, lv, False) for m in mems for lv in CONFIG["g2"]["levels"] for s in conf], workers, run, G2_FIELDS)
+        outs = {f"{m}:{lv}": g2_outcome(rows, lv, m, validity[lv]) for m in mems for lv in CONFIG["g2"]["levels"]}
+        result = dict(rows=rows, outcomes=outs,
+                      gate=gate_after_g2(outs[f"{mems[0]}:a_output_only"], outs[f"{mems[0]}:b_all"]))
+    elif stage == "g2_secondary":
+        prev = _load("g2")["rows"]
+        rows = _pool(_g2_secondary_job, [(r["seed"], r["memory"], r["level"], r["runs"][r["selected"]]["xbest"]) for r in prev],
+                     0, run, ("seed", "memory", "level"))
+        result = dict(rows=rows)
+    elif stage == "g3_dev":
+        if _load("g2")["gate"] != "PROCEED_G3":
+            raise SystemExit("gate after G2 does not permit G3")
+        rows = _pool(learning_job, [(s, "supervised", e, sg) for s in dev for e in lc["g3_eta_grid"] for sg in grid], workers, run, LEARN_FIELDS)
+        sel = {}
+        for sg in grid:
+            sc = {(e, sg): float(np.mean([r["final_acc"] for r in rows if r["eta"] == e and r["sigma"] == sg]))
+                  for e in lc["g3_eta_grid"]}
+            sel[str(sg)] = select_cell(sc, prefer_larger_eta=False)[0]
+        result = dict(rows=rows, eta_by_sigma=sel)
+    elif stage == "g3":
+        sel = _load("g3_dev")["eta_by_sigma"]
+        jobs = [(s, arm, sel[str(sg)], sg) for sg in grid for s in conf for arm in ("supervised", "fixed", "shuffled_supervised")]
+        rows = _pool(learning_job, jobs, workers, run, LEARN_FIELDS)
+        result = dict(rows=rows, outcome=g3_outcome(rows))
+    elif stage == "g5_dev":
+        sset = _load("g3")["outcome"]["sigma_set_for_g5"]
+        if not sset:
+            raise SystemExit("G3 passed at no sigma: G5 must not be run or interpreted")
+        rows = _pool(learning_job, [(s, arm, e, sg) for s in dev for arm in ("causal", "v03")
+                                    for e in lc["g5_eta_grid"] for sg in sset], workers, run, LEARN_FIELDS)
+        sc = {(e, sg): max(float(np.mean([r["final_acc"] for r in rows if r["arm"] == arm and r["eta"] == e and r["sigma"] == sg]))
+                           for arm in ("causal", "v03")) for e in lc["g5_eta_grid"] for sg in sset}
+        result = dict(rows=rows, cell=select_cell(sc))
+    else:  # g5
+        eta, sg = _load("g5_dev")["cell"]
+        eta_sup = _load("g3_dev")["eta_by_sigma"][str(sg)]
+        jobs = [(s, arm, eta, sg) for s in conf for arm in ("fixed", "shuffled", "causal", "v03")]
+        jobs += [(s, "supervised", eta_sup, sg) for s in conf]
+        rows = _pool(learning_job, jobs, workers, run, LEARN_FIELDS)
+        result = dict(rows=rows, analysis=g5_analysis([r for r in rows if r["arm"] != "supervised"]),
+                      supervised_n_pass=int(sum(r["final_acc"] >= lc["pass"]["acc_min"] for r in rows if r["arm"] == "supervised")))
+    result["cpu_s_jobs"] = float(sum(r.get("cpu_s", 0.0) for r in result.get("rows", [])))
+    return result
+
+
+def _run_meta(stage: str, workers: int) -> dict:
+    import platform
+    import sys
+    import cma
+    from .experiment_runner import git_revision
+    return dict(experiment="005", protocol="docs/EXPERIMENT_005_PREREGISTRATION.md",
+                prereg_lock_commit=prereg_lock_commit(), source=git_revision(), config_sha256=config_sha256(),
+                model_hashes_match=model_file_hashes() == MODEL_SHA256, workers=int(workers),
+                seeds_confirm=CONFIG["seeds_confirm"], seeds_dev=CONFIG["seeds_dev"],
+                python=sys.version.split()[0], numpy=np.__version__, cma=cma.__version__,
+                platform=platform.platform(), argv=sys.argv[1:])
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("stage", choices=["g4", "g2_planted", "g2", "g2_secondary", "g3_dev", "g3", "g5_dev", "g5"])
     ap.add_argument("--approved", action="store_true", help="explicit researcher approval to execute Experiment 005")
-    ap.add_argument("--workers", type=int, default=min(4, os.cpu_count() or 1))
+    ap.add_argument("--workers", type=int, default=min(4, os.cpu_count() or 1), help="0 = run jobs in-process")
+    ap.add_argument("--no-telemetry", action="store_true", help="disable the per-job event log and heartbeat")
     a = ap.parse_args()
     if not a.approved:
         raise SystemExit("Experiment 005 is pre-registered but NOT approved for execution. Pass --approved only "
@@ -713,65 +813,40 @@ def main() -> None:
         raise SystemExit("refusing to run: " + "; ".join(problems))
     t0 = time.time()
     OUT.mkdir(parents=True, exist_ok=True)
-    conf, dev, grid = CONFIG["seeds_confirm"], CONFIG["seeds_dev"], CONFIG["sigma_grid"]
-    mems = (CONFIG["memory_primary"], CONFIG["memory_secondary"])
-    lc = CONFIG["learning"]
-    result: dict
-    if a.stage == "g4":
-        rows = _pool(g4_job, [(s, m, si) for m in mems for s in conf for si in range(len(grid))], a.workers)
-        result = dict(rows=rows, signal={f"{m}:{s}": g4_signal(s, m) for m in mems for s in conf})
-    elif a.stage == "g2_planted":
-        rows = _pool(g2_job, [(s, mems[0], lv, True) for lv in CONFIG["g2"]["levels"] for s in dev], a.workers)
-        result = dict(rows=rows, validity={lv: g2_planted_validity(rows, lv) for lv in CONFIG["g2"]["levels"]})
-    elif a.stage == "g2":
-        validity = _load("g2_planted")["validity"]
-        rows = _pool(g2_job, [(s, m, lv, False) for m in mems for lv in CONFIG["g2"]["levels"] for s in conf], a.workers)
-        outs = {f"{m}:{lv}": g2_outcome(rows, lv, m, validity[lv]) for m in mems for lv in CONFIG["g2"]["levels"]}
-        result = dict(rows=rows, outcomes=outs,
-                      gate=gate_after_g2(outs[f"{mems[0]}:a_output_only"], outs[f"{mems[0]}:b_all"]))
-    elif a.stage == "g2_secondary":
-        rows = _load("g2")["rows"]
-        result = dict(rows=[g2_secondary(r["seed"], r["memory"], r["level"], r["runs"][r["selected"]]["xbest"]) for r in rows])
-    elif a.stage == "g3_dev":
-        if _load("g2")["gate"] != "PROCEED_G3":
-            raise SystemExit("gate after G2 does not permit G3")
-        rows = _pool(learning_job, [(s, "supervised", e, sg) for s in dev for e in lc["g3_eta_grid"] for sg in grid], a.workers)
-        sel = {}
-        for sg in grid:
-            sc = {(e, sg): float(np.mean([r["final_acc"] for r in rows if r["eta"] == e and r["sigma"] == sg]))
-                  for e in lc["g3_eta_grid"]}
-            sel[str(sg)] = select_cell(sc, prefer_larger_eta=False)[0]
-        result = dict(rows=rows, eta_by_sigma=sel)
-    elif a.stage == "g3":
-        sel = _load("g3_dev")["eta_by_sigma"]
-        jobs = [(s, arm, sel[str(sg)], sg) for sg in grid for s in conf for arm in ("supervised", "fixed", "shuffled_supervised")]
-        rows = _pool(learning_job, jobs, a.workers)
-        result = dict(rows=rows, outcome=g3_outcome(rows))
-    elif a.stage == "g5_dev":
-        sset = _load("g3")["outcome"]["sigma_set_for_g5"]
-        if not sset:
-            raise SystemExit("G3 passed at no sigma: G5 must not be run or interpreted")
-        rows = _pool(learning_job, [(s, arm, e, sg) for s in dev for arm in ("causal", "v03")
-                                    for e in lc["g5_eta_grid"] for sg in sset], a.workers)
-        sc = {(e, sg): max(float(np.mean([r["final_acc"] for r in rows if r["arm"] == arm and r["eta"] == e and r["sigma"] == sg]))
-                           for arm in ("causal", "v03")) for e in lc["g5_eta_grid"] for sg in sset}
-        result = dict(rows=rows, cell=select_cell(sc))
-    else:  # g5
-        eta, sg = _load("g5_dev")["cell"]
-        eta_sup = _load("g3_dev")["eta_by_sigma"][str(sg)]
-        jobs = [(s, arm, eta, sg) for s in conf for arm in ("fixed", "shuffled", "causal", "v03")]
-        jobs += [(s, "supervised", eta_sup, sg) for s in conf]
-        rows = _pool(learning_job, jobs, a.workers)
-        result = dict(rows=rows, analysis=g5_analysis([r for r in rows if r["arm"] != "supervised"]),
-                      supervised_n_pass=int(sum(r["final_acc"] >= lc["pass"]["acc_min"] for r in rows if r["arm"] == "supervised")))
-    result["cpu_s_jobs"] = float(sum(r.get("cpu_s", 0.0) for r in result.get("rows", [])))
-    save_json(OUT / f"{a.stage}.json", result)
-    m = manifest("exp005_" + a.stage, CONFIG, conf, t0)
-    m["model_file_sha256"] = model_file_hashes()
-    m["prereg_lock_commit"] = prereg_lock_commit()
-    import cma
-    m["cma_version"] = cma.__version__
-    save_json(OUT / f"manifest_{a.stage}.json", m)
+    run = None
+    if not a.no_telemetry:
+        from .exp005_telemetry import Run
+        run = Run(OUT, a.stage, meta=_run_meta(a.stage, a.workers))
+    try:
+        result = _execute(a.stage, a.workers, run)
+        _phase(run, "saving")
+        save_json(OUT / f"{a.stage}.json", result)
+        m = manifest("exp005_" + a.stage, CONFIG, CONFIG["seeds_confirm"], t0)
+        m["model_file_sha256"] = model_file_hashes()
+        m["prereg_lock_commit"] = prereg_lock_commit()
+        import cma
+        m["cma_version"] = cma.__version__
+        m["config_sha256"] = config_sha256()
+        m["telemetry"] = dict(enabled=run is not None, run_id=run.id if run else None)
+        save_json(OUT / f"manifest_{a.stage}.json", m)
+        if run is not None:                       # per-run copies, so a rerun never overwrites history
+            save_json(run.dir / "result.json", result)
+            save_json(run.dir / "manifest.json", m)
+    except SystemExit as e:
+        if run is not None:
+            run.end("refused", message=str(e))
+        raise
+    except KeyboardInterrupt:
+        if run is not None:
+            run.end("interrupted", message="KeyboardInterrupt")
+        raise
+    except BaseException as e:
+        if run is not None:
+            run.end("failed", message=f"{type(e).__name__}: {e}")
+        raise
+    if run is not None:
+        run.end("completed", result_file=f"results/experiment_005/{a.stage}.json",
+                outcome={k: v for k, v in result.items() if k != "rows"})
 
 
 if __name__ == "__main__":
