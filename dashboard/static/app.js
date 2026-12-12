@@ -190,7 +190,7 @@ function renderExp(id) {
   <div class="panel"><div class="ptitle">11. Files, logs and commits</div>
     ${filesHtml(e)}
     ${e.stage_files ? `<div class="kv small">${Object.entries(e.stage_files).map(([st, ok]) => `<div>stage ${esc(st)}</div><div>${ok ? raw("results/experiment_005/" + st + ".json") : `<span class="na">results/experiment_005/${esc(st)}.json: not written</span>`}</div>`).join("")}</div>` : ""}
-    ${e.runs && e.runs.length ? `<p class="small">Run logs: ${e.runs.map((r) => `<a href="#/run/${encodeURIComponent(r.run_id)}">${esc(r.run_id)}</a>`).join(", ")}</p>` : ""}
+    ${e.runs && e.runs.length ? `<p class="small">Run logs: ${e.runs.map((r) => (typeof r === "string" ? r : r.run_id)).map((id) => `<a href="#/run/${encodeURIComponent(id)}">${esc(id)}</a>`).join(", ")}</p>` : ""}
     ${man ? `<div class="kv small"><div>manifest</div><div>${man.available ? raw(man.file) : NA}</div><div>code commit at run</div><div>${commit(man.source && man.source.commit)}</div><div>seeds</div><div>${man.seeds ? esc(man.seeds.length + " (" + man.seeds[0] + "–" + man.seeds[man.seeds.length - 1] + ")") : NA}</div><div>runtime</div><div>${dur(man.runtime_seconds)}</div></div>` : ""}
     ${(e.plots || []).length ? `<div class="plots">${e.plots.map((pl) => pl.available ? `<a href="/raw/${encodeURI(pl.file)}" target="_blank" rel="noopener"><img src="/raw/${encodeURI(pl.file)}" alt="${esc(pl.file)}"></a>` : `<div class="na">${esc(pl.file)}: unavailable</div>`).join("")}</div>` : ""}
   </div>`;

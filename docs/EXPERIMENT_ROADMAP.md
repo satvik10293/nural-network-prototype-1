@@ -4,7 +4,7 @@
 |---|---|
 | Purpose | One place listing every NEUROGENESIS experiment, its actual status, its registered verdict and what it depends on. |
 | Authority | **None.** This is an index. The frozen protocols, results documents and result files are authoritative; where this page and those differ, they win. It changes no protocol, threshold or verdict. |
-| Status as of | 2026-12-12. Experiment 005 lock commit `ae859bcca40588a94342abf1a535a25170bb3f56`. No Experiment 005 stage has run. |
+| Status as of | 2026-12-12. Experiment 005 lock commit `84c1d7d318652c93a81888a157b51d133e972332` (supersedes `ae859bc`; preregistration §12). No Experiment 005 stage has run. |
 | Machine-readable copy | `dashboard/registry.json` (used by the read-only dashboard; the dashboard checks each quoted verdict against its source file). |
 
 ## 1. Status vocabulary

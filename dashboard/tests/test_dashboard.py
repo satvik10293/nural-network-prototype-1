@@ -416,3 +416,11 @@ def test_compare_refuses_different_config_and_accepts_same(progressed):
     assert res["comparable"] is False and any("different stages" in x for x in res["reasons"])
     same = data.compare(src, g4[0]["run_id"], g4[0]["run_id"])
     assert same["comparable"] is True and same["rows"]
+
+
+def test_registry_names_the_current_experiment_005_lock():
+    from neurogenesis import exp005
+    reg = json.loads((DASH / "registry.json").read_text())
+    locks = {e["protocol"]["lock_commit"] for e in reg["experiments"]
+             if e["id"].startswith("005.") and "lock_commit" in (e.get("protocol") or {})}
+    assert locks == {exp005.prereg_lock_commit()}
