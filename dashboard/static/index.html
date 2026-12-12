@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NEUROGENESIS · Research dashboard</title>
+<link rel="stylesheet" href="/static/style.css">
+<script src="/static/app.js" defer></script>
+</head>
+<body>
+<div id="fixture-banner" class="fixture-banner" hidden>TEST FIXTURE — NOT RESEARCH DATA. Values on this page are synthetic test inputs for the dashboard, not experimental results.</div>
+<header class="top">
+  <div class="brand">
+    <div class="title">NEUROGENESIS</div>
+    <div class="subtitle">Research dashboard · read-only observer</div>
+  </div>
+  <div class="meta" id="meta"></div>
+  <button id="theme" class="btn" type="button" aria-label="Toggle light or dark theme">Theme</button>
+</header>
+<nav class="tabs" id="tabs">
+  <a href="#/" data-tab="overview">Overview</a>
+  <a href="#/runs" data-tab="runs">Experiment 005 runs</a>
+  <a href="#/history" data-tab="history">History</a>
+  <a href="#/compare" data-tab="compare">Compare runs</a>
+</nav>
+<div id="warnings"></div>
+<main id="view" aria-live="polite"><p class="muted">Loading…</p></main>
+<footer class="foot">This dashboard only reads files. It cannot start, stop, rerun or modify any experiment. Execution progress is not scientific support: a run that is 90% complete gives the hypothesis no support until its registered decision is recorded.</footer>
+</body>
+</html>
