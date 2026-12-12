@@ -69,3 +69,18 @@ Linux, Python 3.13.18, NumPy 2.5.5, single core, BLAS threads = 1, process time.
 {"g2_jobs": 80, "g2_evaluations": 4800000, "g2_trial_evaluations": 57600000, "planted_jobs": 10, "planted_evaluations": 600000, "learning_runs": 660, "trials_per_learning_run": 1820, "g3_dev_runs": 120, "g3_runs": 240, "g5_dev_runs": 200, "g5_runs": 100, "g4_trials": 120800}
 ```
 <!-- COUNTS-END -->
+
+## 6. Telemetry overhead (measured; `scripts/exp005_telemetry_overhead.py`, `results/experiment_005/telemetry_check.json`)
+
+Measured on this machine (4 CPUs, Python 3.13.18), smoke seed 9001, 16 learning jobs on 4 workers, three alternating repetitions:
+
+| Measure | Value |
+|---|---|
+| one fsync'ed event write | ≈ 0.18 ms |
+| 16 jobs without telemetry (forked pool) | 3.76–3.86 s |
+| 16 jobs with telemetry (spawned pool, event log, heartbeat) | 4.01–4.09 s |
+| difference (median) | ≈ 0.22 s per pool, mostly spawned-worker start-up |
+| results identical | yes (one SHA-256 over all six runs, timing fields excluded) |
+
+For the full protocol this is about 0.2 s per stage plus about 0.4 ms per job (two events): under 2 s of wall time across roughly 1,400 jobs, far below 0.1% of the ≈ 1.35 CPU-h budget. The counts in §5 are unchanged.
+
