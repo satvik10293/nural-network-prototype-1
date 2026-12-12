@@ -8,7 +8,7 @@
 | Code | `neurogenesis/exp005.py`: experiment code only; no model file is modified. |
 | Companion documents | `EXPERIMENT_005_ANALYSIS_PLAN.md` (statistics and reporting), `EXPERIMENT_005_COMPUTE_BUDGET.md` (cost) |
 | Source of values | Every pre-registered value is in `CONFIG` (`neurogenesis/exp005.py`), quoted verbatim in §11. `tests/test_exp005_protocol.py` fails if the two differ. |
-| Lock | Lock commit: `PENDING`. This is recorded in the commit after the final preregistration commit. At run time the code refuses to execute unless every locked file is identical to the lock commit, and this document's text matches its lock-commit version except for this line. Locked files: the model files, `exp005.py`, `metrics.py`, `experiment_runner.py`, the protocol tests, the analysis plan, the compute budget and `requirements.txt` (`LOCKED_FILES`). |
+| Lock | Lock commit: `a1c7bca5cfb5195b206d83e2c3115111c221fe6a`. This is recorded in the commit after the final preregistration commit. At run time the code refuses to execute unless every locked file is identical to the lock commit, and this document's text matches its lock-commit version except for this line. Locked files: the model files, `exp005.py`, `metrics.py`, `experiment_runner.py`, the protocol tests, the analysis plan, the compute budget and `requirements.txt` (`LOCKED_FILES`). |
 
 **Inherited researcher decisions (2026-12-12):**
 - DOC1–DOC14 are accepted. B1–B5 stay unadopted.
