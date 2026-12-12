@@ -8,7 +8,7 @@
 | Code | `neurogenesis/exp005.py`: experiment code only; no model file is modified. |
 | Companion documents | `EXPERIMENT_005_ANALYSIS_PLAN.md` (statistics and reporting), `EXPERIMENT_005_COMPUTE_BUDGET.md` (cost) |
 | Source of values | Every pre-registered value is in `CONFIG` (`neurogenesis/exp005.py`), quoted verbatim in §11. `tests/test_exp005_protocol.py` fails if the two differ. |
-| Lock | Lock commit: `a1c7bca5cfb5195b206d83e2c3115111c221fe6a`. This is recorded in the commit after the final preregistration commit. At run time the code refuses to execute unless every locked file is identical to the lock commit, and this document's text matches its lock-commit version except for this line. Locked files: the model files, `exp005.py`, `metrics.py`, `experiment_runner.py`, the protocol tests, the analysis plan, the compute budget and `requirements.txt` (`LOCKED_FILES`). |
+| Lock | Lock commit: `PENDING`. This is recorded in the commit after the final preregistration commit. Earlier locks are listed in §12 (lock history). At run time the code refuses to execute unless every locked file is identical to the lock commit, and this document's text matches its lock-commit version except for this line. Locked files: the model files, `exp005.py`, `exp005_telemetry.py`, `metrics.py`, `experiment_runner.py`, the protocol and telemetry tests, the analysis plan, the compute budget and `requirements.txt` (`LOCKED_FILES`). |
 
 **Inherited researcher decisions (2026-12-12):**
 - DOC1–DOC14 are accepted. B1–B5 stay unadopted.
@@ -271,14 +271,32 @@ A C1–C4 contrast passes if it is Holm-rejected (one-sided p ≤ its Holm level
 |---|---|---|
 | 1 | No confirmatory seed tuning | all selection functions read dev-seed results only (`g3_dev`, `g5_dev` stages); confirmatory stages read the saved selection |
 | 2 | No threshold changes after results | thresholds live in `CONFIG`; the test locks them to §11 of this document; the decision functions apply them mechanically. **The run refuses unless every locked file is byte-identical to the lock commit** (`check_lock`). |
-| 3 | Save raw per-seed results | every job returns a per-seed record; stages save all rows to `results/experiment_005/<stage>.json` |
-| 4 | Save configurations and seeds | `manifest_<stage>.json`: full CONFIG, seeds, commit, versions |
-| 5 | Save failed optimisation runs | all 3 restarts per job saved, with stop reasons and curves; planted problems saved even when not constructible |
-| 6 | Report actual CPU time | `cpu_s` per job (process time) plus stage wall time in the manifest; compared with the budget |
+| 3 | Save raw per-seed results | every job returns a per-seed record; stages save all rows to `results/experiment_005/<stage>.json`. With telemetry (default), every completed job's row is also appended to `runs/<run_id>/rows.jsonl` the moment it finishes (§9a) |
+| 4 | Save configurations and seeds | `manifest_<stage>.json`: full CONFIG, its SHA-256, seeds, commit, versions; per-run copies in `runs/<run_id>/` so a rerun never overwrites an earlier run |
+| 5 | Save failed optimisation runs | all restarts per job saved (the 3 planned plus any reallocation restarts, §5), with stop reasons and curves; planted problems saved even when not constructible. If a later job crashes, completed jobs are already on disk (§9a) |
+| 6 | Report actual CPU time | `cpu_s` per job (process time) plus stage wall time in the manifest; per-job wall time and a heartbeat in the event log; compared with the budget |
 | 7 | Software versions and SHAs | manifest records the commit, `source_dirty`, Python, NumPy, cma, and model-file hashes. **Refuses to run if the model hashes differ.** |
 | 8 | Reproducible | all randomness from `rng_for(seed, stream, …)` plus a pycma seed derived from stream 27; single-threaded BLAS; deterministic job order |
 | 9 | Weight movement ≠ learning | Δw is a secondary descriptive measure only; no decision reads it |
 | 10 | Learning must improve the network's own decision against controls | every decision uses the network's own argmax accuracy vs fixed and shuffled controls |
+
+## 9a. Execution telemetry (observational only)
+
+Added before any execution, at the researcher's request (2026-12-12), together with the re-lock in §12.
+
+- **What it records.** `neurogenesis/exp005_telemetry.py` writes, per stage run, `results/experiment_005/runs/<run_id>/`:
+  - `events.jsonl`: run_start (commit, lock commit, CONFIG SHA-256, versions, seeds, workers), pool_start, job_start, job_done (job key, scalar results, learning curve or restart objectives, CPU and wall time), job_error (with traceback), phase, a heartbeat every 10 s, and run_end (completed / failed / interrupted / refused, plus the stage's recorded outcome fields);
+  - `rows.jsonl`: the full row of each completed job, written before its job_done event;
+  - `result.json` and `manifest.json`: per-run copies of the stage outputs.
+  - All files are append-only and each record is flushed and fsync'ed.
+- **What it must not do.** Change any computation, RNG stream, seed, threshold, statistical procedure or decision. Jobs are the same functions with the same arguments; results are returned in job order exactly as before. Telemetry pools use spawned workers (no fork while the heartbeat thread runs); the stage computations are seeded per job, so the start method cannot affect results.
+- **Evidence of equivalence** (instrument checks on smoke seed 9001, outside every registered seed set; `tests/test_exp005_telemetry.py`, `scripts/exp005_telemetry_overhead.py`):
+  - learning jobs (causal, v03, supervised, shuffled), G4 jobs and reduced-budget G2 jobs give identical results with telemetry on and off, timing fields excluded;
+  - the end-to-end CLI on a smoke configuration writes an identical stage file with and without telemetry;
+  - a failing job leaves every completed job in `rows.jsonl` and records a job_error with its traceback.
+- **Overhead** (measured, compute budget §6): about 0.2 s per stage (worker start-up) plus about 0.2 ms per event. This is negligible against the ≈ 1.35 CPU-h budget.
+- **Disabling.** `--no-telemetry` runs the stage exactly as before (no `runs/` directory). The default is telemetry on.
+- **Status is never decided by telemetry.** Verdicts come only from the decision functions and the saved stage files. A dashboard reading these logs is an observer with no authority to start, stop or change a run.
 
 **Deviation policy.** Any deviation from this document is reported in the results under "Deviations", with its reason, as in Experiments 001–004. A deviation that would change a decision makes that decision **INCONCLUSIVE**.
 
@@ -300,7 +318,7 @@ A C1–C4 contrast passes if it is Holm-rejected (one-sided p ≤ its Holm level
 11. **Shuffled reward in G3.** The supervised arm has no reward, so its control is a shuffled *target* (a uniform random target per trial). G5 uses a true shuffled reward (reward computed against a random target).
 12. **The G2 held-out split is stricter than G3/G5 need.** G2 tests generalisation to delays {3, 5}. G3 and G5 train and score on all delays 2–6. FAIL_DOES_NOT_GENERALISE_ACROSS_DELAYS therefore does not exclude G3/G5 success; this is why it stops for a researcher decision rather than killing the architecture.
 13. **The planted teacher is easier than Task A.** Random teachers mostly produce offset-dominated label patterns, not 4-way permutations. Choosing the hardest of 2,000 draws narrows this gap but does not close it. Validation is evidence of search competence, not a guarantee.
-14. **The lock binds this repository state only.** It cannot prevent a deliberate edit followed by a new lock commit. Any such re-lock must be reported as a deviation.
+14. **The lock binds this repository state only.** It cannot prevent a deliberate edit followed by a new lock commit. Re-locks made before any stage has run are listed in §12. Any re-lock after execution has started must be reported as a deviation.
 
 ## 11. Pre-registered configuration (verbatim `CONFIG`; machine-checked)
 
@@ -414,3 +432,12 @@ A C1–C4 contrast passes if it is Holm-rejected (one-sided p ≤ its Holm level
 }
 ```
 <!-- CONFIG-END -->
+
+## 12. Lock history
+
+| Lock commit | Date | Status | Reason |
+|---|---|---|---|
+| `a1c7bca5cfb5195b206d83e2c3115111c221fe6a` | 2026-12-12 | superseded before any execution | first lock |
+| current (header table) | 2026-12-12 | active | researcher-approved additions before any execution: execution telemetry (§9a) and the safeguard 5 wording ("all restarts", not "all 3 restarts"). CONFIG, thresholds, seeds, streams, model files and statistics are unchanged; the CONFIG block in §11 is byte-identical to the a1c7bca block. |
+
+No Experiment 005 stage had run at either lock (`results/experiment_005/` held only instrument checks: `timing.json`, `telemetry_check.json`).
