@@ -50,6 +50,8 @@ Linux, Python 3.13.18, NumPy 2.5.5, single core, BLAS threads = 1, process time.
 | G5 dev + confirm | ≤ 200 (only if all 4 σ pass G3) + 100 learning runs | ≈ 1.0 s | ≤ 0.08 h |
 | **Total** | | | **≈ 1.35 CPU-h** |
 
+**Budget reallocation does not change these counts.** Each G2 and G2-planted job spends exactly 60,000 evaluations (minus less than one population). Evaluations a restart leaves unused by early termination go to extra restarts (preregistration §5). The rows above therefore count 60,000 evaluations per job. pycma overhead is roughly proportional to evaluations, so it is also unchanged to first order. Level (a) runs at n = 32 terminated early in timing (tolfun at 6,090 evaluations), so level (a) will usually run more than 3 restarts.
+
 **Wall-clock estimate:**
 - 4 workers on this machine: about 20–25 min.
 - **Windows i7-1165G7 (4 cores, 8 GB): untested.** Expected to be the same order. Peak memory per worker is expected to be ≤ 200 MB (≤ 110 MB measured in Experiment 003).
