@@ -1,0 +1,2 @@
+python=/tmp/claude-0/s/949048266739/scratchpad/venv/bin/python
+PYTHONPATH=. OPENBLAS_NUM_THREADS=1 python -m neurogenesis.exp005 g4 --approved

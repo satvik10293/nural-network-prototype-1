@@ -1,0 +1,10 @@
+== G1 pytest
+........................................................................ [ 75%]
+......................................................................   [100%]
+286 passed in 22.80s
+== reference check
+WORST {'rest': 4.163336342344337e-17, 'w': 4.440892098500626e-16, 'reward_mismatches': 0, 'eval_mismatches': 0, 'R_bar': 0.0}
+== model integrity
+3 passed, 24 deselected in 0.11s
+== tree after G1
+[end]

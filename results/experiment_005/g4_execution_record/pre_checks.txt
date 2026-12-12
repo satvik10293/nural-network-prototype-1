@@ -1,0 +1,47 @@
+lock commit: 84c1d7d318652c93a81888a157b51d133e972332
+check_lock: []
+preflight: []
+cma: 4.6.0 4.6.0 | numpy: 2.5.5 2.5.5
+model hashes match MODEL_SHA256: True
+   neurogenesis/neuron.py d6d9b26838ad8bd3969c8815a04740c3bfc8976b0a65b8c508d44101feef4dab
+   neurogenesis/synapse.py 93dea284dcccd12da5c8154644eed649913866027aea20fd15184d5997c6c480
+   neurogenesis/network.py 0ca765a6bd782820fc42598241ee004ff765de7e80dc6d25a1004be9a125fa79
+   neurogenesis/tasks.py 0862f8120d2944090a79e53f5e9662ce6403cf9f342bf25a7f0f8b3ba0563e15
+   neurogenesis/exp001b.py 8becbefb30e02c6d41290130565193ad3fd5b1b795f49eb6ad03c21d62d8cf81
+CONFIG == preregistered block: True
+config_sha256: 0936a2513a2dade0c3a2ece5d8e7fb69a7c9d5cee0b93651f7decd093ae19478
+seeds_confirm: [701, 702, 703, 704, 705, 706, 707, 708, 709, 710, 711, 712, 713, 714, 715, 716, 717, 718, 719, 720]
+sigma_grid: [0.0, 0.03, 0.1, 0.3]
+memories: none dual
+g4 config: {"reps_per_cell": 50, "delays": [2, 3, 4, 5, 6], "n_shuffles": 200}
+G4 jobs: 160
+environment: {
+ "python": "3.13.18",
+ "implementation": "CPython",
+ "platform": "Linux-6.18.44-fc-v1607-x86_64-with-glibc2.39",
+ "machine": "x86_64",
+ "cpu_count": 4,
+ "numpy": "2.5.5",
+ "cma": "4.6.0",
+ "scipy": null,
+ "pytest": "9.2.0",
+ "matplotlib": "3.11.2",
+ "numpy_required": "2.5.5",
+ "thread_env": {
+  "OMP_NUM_THREADS": null,
+  "OPENBLAS_NUM_THREADS": "1",
+  "MKL_NUM_THREADS": null,
+  "PYTHONHASHSEED": null,
+  "PYTHONPATH": "."
+ },
+ "blas": {
+  "name": "scipy-openblas",
+  "version": "0.3.34.237.2",
+  "openblas configuration": "OpenBLAS 0.3.34.237.2  USE64BITINT DYNAMIC_ARCH NO_AFFINITY Haswell MAX_THREADS=64"
+ },
+ "lapack": {
+  "name": "scipy-openblas",
+  "version": "0.3.34.237.2",
+  "openblas configuration": "OpenBLAS 0.3.34.237.2  USE64BITINT DYNAMIC_ARCH NO_AFFINITY Haswell MAX_THREADS=64"
+ }
+}
