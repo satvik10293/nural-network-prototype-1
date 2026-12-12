@@ -184,3 +184,30 @@ A stage writes, in order, the per-run copies, the stage file and then its manife
   - hash mismatches.
 - Still read-only, 127.0.0.1 only, GET/HEAD only, no subprocess, no writes and no external requests (tests unchanged).
 - The dashboard tests now run with `pytest dashboard/tests`, outside G1.
+
+## 9. Verification
+
+**New lock.**
+- Lock commit `84c1d7d318652c93a81888a157b51d133e972332`. It supersedes `ae859bcca40588a94342abf1a535a25170bb3f56`, which is kept in preregistration §12; no stage ran under either.
+- The commit after it changes only the preregistration's Lock line and unlocked documents.
+
+**Scientific equivalence**, all non-confirmatory, on smoke seeds 9001/9002, which are outside every registered seed set:
+
+| Check | Baseline (fab97b3) | After hardening | Result |
+|---|---|---|---|
+| Science-function AST hashes, model and metrics file hashes, CONFIG sha256 `0936a251…`, preregistered CONFIG block sha256 `951fa24d…`, registered values (`exp005_integrity_snapshot.py --compare`) | `hardening_baseline_snapshot.json` | `hardening_final_snapshot.json` | 0 scientific differences. 11 infrastructure functions changed (lock, preflight, provenance, manifest, writes, `main`) |
+| Actual outputs of `g4_job` (both memories × 4 σ), `g4_signal`, `learning_job` (6 arms), one full-budget `g2_job` (`exp005_smoke_outputs.py`) | combined `99637c48…` | combined `99637c48…` | identical |
+| Telemetry on vs off, 16 learning jobs × 6 runs, plus G4 (`exp005_telemetry_overhead.py`) | learning `716bf518…` | learning `716bf518…`; G4 identical | identical |
+| Full-budget G2: in-process, spawned with 1 worker, spawned with 2 workers (`exp005_g2_spawn_check.py`) | `83c255d4…` | `83c255d4…` (all three) | identical |
+| `scripts/v05_reference_check.py` | worst w 4.44e-16, 0 mismatches | worst w 4.44e-16, 0 mismatches | identical |
+
+Telemetry overhead (re-measured):
+- one event write ≈ 0.21 ms;
+- median wall-time difference −0.03 s (−0.5 %), within run-to-run noise (compute budget §6).
+
+**Tests.**
+- G1 (`pytest tests -W error::DeprecationWarning`): 286 passed. At the baseline it was 109 tests, including the dashboard tests.
+- G1 now contains the locked protocol, telemetry and hardening tests; the dashboard tests moved out.
+- Dashboard: `pytest dashboard/tests`, 24 passed.
+
+**Not verified.** No Windows run, so no Windows compatibility is claimed (section 6).
