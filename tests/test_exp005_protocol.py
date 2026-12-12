@@ -194,7 +194,8 @@ def test_search_only_evaluates_training_delays(monkeypatch):
     net = X.make_net(SMOKE, "none")
     w0 = net.syn.weight.copy()
     tr = X.BatchEval(net, cfg["g2"]["train_delays"])
-    res = X.cma_search(net, w0, "a_output_only", tr, tr.target_vector(), SMOKE, 0, X._x0(net, w0, "a_output_only"))
+    res = X.cma_search(net, w0, "a_output_only", tr, tr.target_vector(), SMOKE, 0, X._x0(net, w0, "a_output_only"),
+                       cfg["g2"]["maxfevals_per_restart"])
     assert set(seen) == {tuple(cfg["g2"]["train_delays"])}
     assert res["evals"] <= 60 + 14
     xb = np.asarray(res["xbest"])
@@ -207,25 +208,51 @@ def test_selection_rule_uses_train_objective_and_earliest_tie():
 
 
 # ---- pre-registered decision rules (synthetic inputs) ------------------------------------------
-def _g2rows(accs, level="b_all"):
-    return [dict(level=level, memory="none", planted=False, heldout_acc=a) for a in accs]
+def _g2rows(accs, level="b_all", train=1.0):
+    return [dict(level=level, memory="none", planted=False, heldout_acc=a, train_acc=train) for a in accs]
 
 
 def test_g2_outcome_rules():
     ok, bad = dict(valid=True), dict(valid=False)
     assert X.g2_outcome(_g2rows([1.0] * 15 + [0.0] * 5), "b_all", "none", bad)["verdict"] == "PASS"
     assert X.g2_outcome(_g2rows([0.875] * 20), "b_all", "none", ok)["verdict"] == "INCONCLUSIVE"
-    assert X.g2_outcome(_g2rows([0.375] * 15 + [1.0] * 5), "b_all", "none", ok)["verdict"] == "FAIL"
+    assert X.g2_outcome(_g2rows([0.375] * 15 + [1.0] * 5, train=0.5), "b_all", "none", ok)["verdict"] == "FAIL_NOT_EXPRESSIBLE"
+    assert X.g2_outcome(_g2rows([0.375] * 15 + [1.0] * 5, train=11 / 12), "b_all", "none", ok)["verdict"] == \
+        "FAIL_DOES_NOT_GENERALISE_ACROSS_DELAYS"
     assert X.g2_outcome(_g2rows([0.375] * 15 + [1.0] * 5), "b_all", "none", bad)["verdict"].startswith("INCONCLUSIVE")
-    P, F, I = dict(verdict="PASS"), dict(verdict="FAIL"), dict(verdict="INCONCLUSIVE")
+    P, I = dict(verdict="PASS"), dict(verdict="INCONCLUSIVE")
+    F, FG = dict(verdict="FAIL_NOT_EXPRESSIBLE"), dict(verdict="FAIL_DOES_NOT_GENERALISE_ACROSS_DELAYS")
     assert X.gate_after_g2(P, P) == "PROCEED_G3"
     assert X.gate_after_g2(I, P).startswith("STOP_REPORT")
-    assert X.gate_after_g2(P, F).startswith("STOP")
+    assert X.gate_after_g2(P, F).startswith("STOP: architecture")
+    assert X.gate_after_g2(I, FG).startswith("STOP_REPORT")
     assert X.gate_after_g2(I, I).startswith("STOP_REPORT")
 
 
 def test_select_cell_tie_break():
-    assert X.select_cell({(0.05, 0.1): 0.25, (0.8, 0.1): 0.25, (0.8, 0.0): 0.25, (0.2, 0.3): 0.2}) == (0.8, 0.1)
+    sc = {(0.05, 0.1): 0.25, (0.8, 0.1): 0.25, (0.8, 0.0): 0.25, (0.2, 0.3): 0.2}
+    assert X.select_cell(sc) == (0.8, 0.1)                              # G5: larger eta, then larger sigma
+    assert X.select_cell({(0.3, 0.1): 1.0, (30.0, 0.1): 1.0, (0.1, 0.1): 0.9}, prefer_larger_eta=False) == (0.3, 0.1)
+
+
+def test_control_leak_rule():
+    g = np.random.default_rng(9)
+    noisy_chance = np.clip(np.round((0.25 + g.normal(0, 0.2, 20)) * 20) / 20, 0, 1)
+    assert not X.control_leaks(np.full(20, 0.25))["leak"]
+    assert X.control_leaks(np.full(20, 0.6))["leak"]
+    assert not X.control_leaks(np.full(20, 0.26))["leak"]               # significant but trivial: not leakage
+    # a high-variance control centred on chance must not be flagged merely for leaving a +/-0.05 band
+    assert not X.control_leaks(noisy_chance - noisy_chance.mean() + 0.25)["leak"]
+
+
+def test_lock_mechanism():
+    assert X.prereg_config_block() == json.loads(json.dumps(X.CONFIG))
+    sha = X.prereg_lock_commit()
+    problems = X.check_lock()
+    if sha is None:
+        assert problems == ["preregistration has no lock commit"]
+    else:
+        assert problems == [], problems
 
 
 def test_g5_decision_logic_on_synthetic_data():
@@ -260,3 +287,13 @@ def test_holm_directional_negative_contrast_does_not_block_chain():
     out = X.holm_directional(diffs, alt, {"A_neg": 0.05, "B_pos": 0.05, "C_null": 0.0}, rng_for(0, 1), 0.05, 4000)
     assert out["B_pos"]["passed"] and out["B_pos"]["holm_rank"] == 1
     assert not out["A_neg"]["passed"] and out["C_null"]["direction"] == "unresolved"
+
+
+def test_budget_reallocation_spends_total_evaluations(monkeypatch):
+    """Early-terminating restarts must not leave budget unspent (definition of 'full budget')."""
+    cfg = json.loads(json.dumps(X.CONFIG))
+    cfg["g2"]["maxfevals_per_restart"], cfg["g2"]["total_evals_per_job"] = 50, 200
+    monkeypatch.setattr(X, "CONFIG", cfg)
+    row = X.g2_job((SMOKE, "none", "a_output_only", False))       # smoke seed; accuracies discarded
+    assert row["evals_used"] >= 200 - 14 and row["n_restarts"] >= 3
+    assert all(r["maxfevals"] <= 50 for r in row["runs"])

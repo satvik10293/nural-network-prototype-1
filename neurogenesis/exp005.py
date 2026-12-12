@@ -65,8 +65,11 @@ CONFIG = {
         "train_delays": [2, 4, 6], "heldout_delays": [3, 5],
         "optimiser": "pycma CMA-ES", "cma_version": "4.6.0",
         "sigma0": 1.0, "bounds": [-2.0, 2.0], "popsize": "pycma default 4+floor(3 ln n)",
-        "maxfevals_per_restart": 20000, "restarts": 3,
+        "maxfevals_per_restart": 20000, "restarts": 3, "total_evals_per_job": 60000,
         "restart_x0": ["w0", "uniform_box", "uniform_box"],
+        "budget_rule": "restarts run until maxfevals or a pycma default termination; evaluations left unused by early "
+                       "termination are spent on additional uniform_box restarts until total_evals_per_job is reached",
+        "train_fit_min": 0.9,
         "objective": "minimise -(n_correct_train + mean_margin_train / 7)",
         "selection": "lowest train objective across restarts; ties -> earliest restart; held-out never used",
         "evaluation_pipeline_primary": "frozen: reset to burn-in rest of INITIAL weights (as Learner.evaluate)",
@@ -75,16 +78,20 @@ CONFIG = {
         "fail": {"heldout_acc_below": 0.5, "seeds_min": 15},
         "decision_level": "b_all",
         "planted": {"seeds": "seeds_dev", "max_teacher_draws": 2000, "success_heldout_agreement": 1.0,
-                    "validity_min_successes": 4},
+                    "validity_min_successes": 4,
+                    "teacher_choice": "among draws with cue-dependent labels at >=1 train and >=1 held-out delay, the "
+                                      "draw maximising mean distinct choices per delay (delays 2-6); ties -> earliest"},
     },
     "learning": {
         "trials": 1500, "eval_every": 100, "eval_delays": [2, 3, 4, 5, 6],
         "tau_R": 50.0, "R_bar0": 0.25, "plasticity": {"A": 1.0, "tau_p": 3.0, "tau_q": 3.0, "tau_e": 8.0},
         "g3_eta_grid": [0.1, 0.3, 1.0, 3.0, 10.0, 30.0],
         "g5_eta_grid": [0.0125, 0.05, 0.2, 0.8, 3.2],
-        "tie_break": "larger eta, then larger sigma",
+        "g3_tie_break": "smaller eta",
+        "g5_tie_break": "larger eta, then larger sigma",
         "pass": {"acc_min": 0.9, "seeds_min": 15},
-        "control_band": [0.2, 0.3],
+        "control_rule": "leak iff the control's mean accuracy exceeds chance by >= g5_threshold AND its one-sided 95% "
+                        "bootstrap lower bound > chance (significantly and materially above chance)",
         "g5_threshold": 0.05, "alpha": 0.05, "n_boot": 10000,
     },
     "compute_cap_cpu_hours": 6.0,
@@ -100,12 +107,50 @@ MODEL_SHA256 = {
     "neurogenesis/exp001b.py": "8becbefb30e02c6d41290130565193ad3fd5b1b795f49eb6ad03c21d62d8cf81",
 }
 
+# Files locked to the final preregistration commit (named in EXPERIMENT_005_PREREGISTRATION.md, "Lock commit").
+# At run time they must be identical to that commit, so CONFIG, decision rules, analysis plan, budget and tests
+# cannot be changed after results are seen without the run refusing.
+LOCKED_FILES = MODEL_FILES + ("neurogenesis/exp005.py", "neurogenesis/metrics.py", "neurogenesis/experiment_runner.py",
+                              "tests/test_exp005_protocol.py", "docs/EXPERIMENT_005_ANALYSIS_PLAN.md",
+                              "docs/EXPERIMENT_005_COMPUTE_BUDGET.md", "requirements.txt")
+PREREG = ROOT / "docs" / "EXPERIMENT_005_PREREGISTRATION.md"
+
 OUT = RESULTS / "experiment_005"
 S = CONFIG["streams"]
 
 
 def model_file_hashes() -> dict:
     return {f: hashlib.sha256((ROOT / f).read_bytes().replace(b"\r\n", b"\n")).hexdigest() for f in MODEL_FILES}
+
+
+def prereg_config_block() -> dict:
+    import re
+    m = re.search(r"<!-- CONFIG-BEGIN -->\s*```json\s*(.*?)```\s*<!-- CONFIG-END -->", PREREG.read_text(), re.S)
+    return json.loads(m.group(1)) if m else {}
+
+
+def prereg_lock_commit() -> str | None:
+    import re
+    m = re.search(r"Lock commit: `([0-9a-f]{40})`", PREREG.read_text())
+    return m.group(1) if m else None
+
+
+def check_lock() -> list[str]:
+    """Problems that forbid execution (empty list = OK)."""
+    import subprocess
+    problems = []
+    if model_file_hashes() != MODEL_SHA256:
+        problems.append("model files differ from f6bd820")
+    if prereg_config_block() != json.loads(json.dumps(CONFIG)):
+        problems.append("CONFIG differs from the preregistration block")
+    sha = prereg_lock_commit()
+    if sha is None:
+        problems.append("preregistration has no lock commit")
+    else:
+        r = subprocess.run(["git", "diff", "--quiet", sha, "--", *LOCKED_FILES], cwd=ROOT)
+        if r.returncode != 0:
+            problems.append(f"locked files differ from lock commit {sha} (or git unavailable)")
+    return problems
 
 
 def make_net(seed: int, memory: str) -> Network:
@@ -198,11 +243,12 @@ def _x0(net: Network, w0: np.ndarray, level: str) -> np.ndarray:
     return (w0[net.out] if level == "a_output_only" else w0).ravel().copy()
 
 
-def cma_search(net, w0, level, train_eval, targets_train, seed, restart, x0) -> dict:
+def cma_search(net, w0, level, train_eval, targets_train, seed, restart, x0, maxfevals=None) -> dict:
     import cma
     g2 = CONFIG["g2"]
+    maxfevals = g2["maxfevals_per_restart"] if maxfevals is None else maxfevals
     cma_seed = int(rng_for(seed, S["g2_cma_seed"], level == "b_all", restart).integers(1, 2 ** 31 - 1))
-    es = cma.CMAEvolutionStrategy(x0, g2["sigma0"], {"bounds": g2["bounds"], "maxfevals": g2["maxfevals_per_restart"],
+    es = cma.CMAEvolutionStrategy(x0, g2["sigma0"], {"bounds": g2["bounds"], "maxfevals": maxfevals,
                                                      "seed": cma_seed, "verbose": -9})
     curve = []
     while not es.stop():
@@ -211,7 +257,8 @@ def cma_search(net, w0, level, train_eval, targets_train, seed, restart, x0) -> 
         es.tell(list(X), f.tolist())
         curve.append((int(es.countevals), float(es.result.fbest)))
     xb = np.asarray(es.result.xbest)
-    return dict(restart=restart, cma_seed=cma_seed, x0_kind=g2["restart_x0"][restart], xbest=xb.tolist(),
+    return dict(restart=restart, cma_seed=cma_seed, x0_kind=("w0" if restart == 0 else "uniform_box"),
+                maxfevals=int(maxfevals), xbest=xb.tolist(),
                 fbest=float(es.result.fbest), evals=int(es.result.evaluations),
                 stop={k: str(v) for k, v in es.stop().items()}, curve=curve[:: max(1, len(curve) // 200)])
 
@@ -233,14 +280,20 @@ def g2_job(args) -> dict:
                         cpu_s=time.process_time() - t0)
         y_tr, y_ho = np.array(teacher["labels_train"]), np.array(teacher["labels_heldout"])
     base_tr = tr.sums(w0[None]); base_ho = ho.sums(w0[None])
-    runs = []
-    for restart in range(g2["restarts"]):
+    runs, used, restart = [], 0, 0
+    n = g2["levels"][level]
+    popsize = 4 + int(3 * math.log(n))
+    while used < g2["total_evals_per_job"]:
+        maxfe = min(g2["maxfevals_per_restart"], g2["total_evals_per_job"] - used)
+        if restart >= g2["restarts"] and maxfe < popsize:
+            break
         if restart == 0:
             x0 = _x0(net, w0, level)
         else:
-            n = g2["levels"][level]
             x0 = rng_for(seed, S["g2_restart_x0"], level == "b_all", restart).uniform(*g2["bounds"], n)
-        res = cma_search(net, w0, level, tr, y_tr, seed, restart, x0)
+        res = cma_search(net, w0, level, tr, y_tr, seed, restart, x0, maxfe)
+        used += res["evals"]
+        restart += 1
         Wb = _expand(net, w0, np.array([res["xbest"]]), level)
         s_tr, s_ho = tr.sums(Wb), ho.sums(Wb)
         res.update(train_acc=float(accuracy(s_tr, y_tr)[0]), heldout_acc=float(accuracy(s_ho, y_ho)[0]),
@@ -251,7 +304,8 @@ def g2_job(args) -> dict:
                 teacher=teacher, baseline=dict(train_acc=float(accuracy(base_tr, y_tr)[0]),
                                                heldout_acc=float(accuracy(base_ho, y_ho)[0]),
                                                heldout_margins=margins(base_ho, y_ho)[0].tolist()),
-                runs=runs, selected=sel, heldout_acc=runs[sel]["heldout_acc"], train_acc=runs[sel]["train_acc"],
+                runs=runs, n_restarts=len(runs), evals_used=int(used), selected=sel,
+                heldout_acc=runs[sel]["heldout_acc"], train_acc=runs[sel]["train_acc"],
                 cpu_s=time.process_time() - t0)
 
 
@@ -262,16 +316,23 @@ def planted_teacher(net, w0, level, seed):
     rng = rng_for(seed, S["planted_teacher"], level == "b_all")
     n = CONFIG["g2"]["levels"][level]
     tr, ho = BatchEval(net, CONFIG["g2"]["train_delays"]), BatchEval(net, CONFIG["g2"]["heldout_delays"])
+    best = None
     for start in range(0, pc["max_teacher_draws"], 200):
         X = rng.uniform(*CONFIG["g2"]["bounds"], (200, n))
         W = _expand(net, w0, X, level)
-        lt, lh = tr.sums(W).argmax(-1), ho.sums(W).argmax(-1)       # (200, 12), (200, 8)
+        st, sh = tr.sums(W), ho.sums(W)
+        lt, lh = st.argmax(-1), sh.argmax(-1)                          # (200, 12), (200, 8)
         for j in range(200):
-            dep_t = any(len(set(lt[j, 4 * i:4 * i + 4])) > 1 for i in range(3))
-            dep_h = any(len(set(lh[j, 4 * i:4 * i + 4])) > 1 for i in range(2))
-            if dep_t and dep_h:
-                return dict(draw=start + j, labels_train=lt[j].tolist(), labels_heldout=lh[j].tolist())
-    return None
+            dist_t = [len(set(lt[j, 4 * i:4 * i + 4])) for i in range(3)]
+            dist_h = [len(set(lh[j, 4 * i:4 * i + 4])) for i in range(2)]
+            if max(dist_t) > 1 and max(dist_h) > 1:
+                difficulty = float(np.mean(dist_t + dist_h))           # mean distinct choices per delay
+                if best is None or difficulty > best["difficulty"]:
+                    mt, mh = margins(st[j:j + 1], lt[j])[0], margins(sh[j:j + 1], lh[j])[0]
+                    best = dict(draw=start + j, difficulty=difficulty, labels_train=lt[j].tolist(),
+                                labels_heldout=lh[j].tolist(), teacher_min_margin=float(min(mt.min(), mh.min())),
+                                teacher_mean_margin=float(np.mean(np.r_[mt, mh])))
+    return best
 
 
 def g2_secondary(seed, memory, level, xbest) -> dict:
@@ -433,11 +494,29 @@ def g4_signal(seed, memory) -> float:
 # =============================================================================================
 # Pre-registered decision rules (applied mechanically to saved results)
 # =============================================================================================
-def select_cell(scores: dict) -> tuple:
-    """scores[(eta, sigma)] = dev mean final accuracy. Argmax; ties -> larger eta, then larger sigma."""
+def select_cell(scores: dict, prefer_larger_eta: bool = True) -> tuple:
+    """scores[(eta, sigma)] = dev mean final accuracy. Argmax. Ties: G5 -> larger eta, then larger sigma;
+    G3 (prefer_larger_eta=False) -> smaller eta (a tie at ceiling is harmless and a smaller eta keeps the
+    shuffled-target control's variance low)."""
     best = max(scores.values())
     ties = [k for k, v in scores.items() if v == best]
-    return max(ties, key=lambda k: (k[0], k[1]))
+    if prefer_larger_eta:
+        return max(ties, key=lambda k: (k[0], k[1]))
+    return min(ties, key=lambda k: (k[0], -k[1]))
+
+
+def control_leaks(values) -> dict:
+    """Leakage test for a control arm: leak iff the mean over seeds is >= chance + g5_threshold (material, the
+    same size as the learning threshold) AND the one-sided 95% percentile-bootstrap lower bound > chance
+    (significant). Replaces a two-sided +/-0.05 band, which a high-variance control (random mappings) could
+    leave by chance alone, and avoids flagging a low-variance control for a trivial 1-pp deviation."""
+    from .metrics import paired_bootstrap
+    v = np.asarray(values, dtype=np.float64)
+    b = paired_bootstrap(v, rng_for(0, 5007), CONFIG["learning"]["n_boot"])
+    lo = float(np.quantile(b, CONFIG["learning"]["alpha"]))
+    ch = CONFIG["task"]["chance"]
+    return dict(mean=float(v.mean()), lower95=lo,
+                leak=bool(lo > ch and v.mean() - ch >= CONFIG["learning"]["g5_threshold"]))
 
 
 def g2_planted_validity(planted_rows: list, level: str) -> dict:
@@ -450,21 +529,31 @@ def g2_planted_validity(planted_rows: list, level: str) -> dict:
 
 def g2_outcome(rows: list, level: str, memory: str, validity: dict) -> dict:
     g2 = CONFIG["g2"]
-    acc = [r["heldout_acc"] for r in rows if r["level"] == level and r["memory"] == memory and not r["planted"]]
+    sel = [r for r in rows if r["level"] == level and r["memory"] == memory and not r["planted"]]
+    acc = [r["heldout_acc"] for r in sel]
     n_pass = sum(a >= g2["pass"]["heldout_acc_min"] for a in acc)
     n_fail = sum(a < g2["fail"]["heldout_acc_below"] for a in acc)
+    n_fit = sum(r.get("train_acc", 0.0) >= g2["train_fit_min"] for r in sel)
     if n_pass >= g2["pass"]["seeds_min"]:
         verdict = "PASS"                         # a found solution is constructive; validity not required
     elif n_fail >= g2["fail"]["seeds_min"]:
-        verdict = "FAIL" if validity["valid"] else "INCONCLUSIVE_OPTIMISER_NOT_VALIDATED"
+        if not validity["valid"]:
+            verdict = "INCONCLUSIVE_OPTIMISER_NOT_VALIDATED"
+        elif n_fit >= g2["pass"]["seeds_min"]:
+            verdict = "FAIL_DOES_NOT_GENERALISE_ACROSS_DELAYS"   # fits delays {2,4,6}, fails on {3,5}
+        else:
+            verdict = "FAIL_NOT_EXPRESSIBLE"
     else:
         verdict = "INCONCLUSIVE"
-    return dict(level=level, memory=memory, n_seeds=len(acc), n_pass=int(n_pass), n_fail=int(n_fail), verdict=verdict)
+    return dict(level=level, memory=memory, n_seeds=len(acc), n_pass=int(n_pass), n_fail=int(n_fail),
+                n_train_fit=int(n_fit), verdict=verdict)
 
 
 def gate_after_g2(out_a: dict, out_b: dict) -> str:
-    if out_b["verdict"] == "FAIL":
+    if out_b["verdict"] == "FAIL_NOT_EXPRESSIBLE":
         return "STOP: architecture cannot express Task A with its own decision rule (practical evidence, not proof)"
+    if out_b["verdict"] == "FAIL_DOES_NOT_GENERALISE_ACROSS_DELAYS":
+        return "STOP_REPORT: weights fit the training delays but do not generalise to held-out delays"
     if out_a["verdict"] == "PASS":
         return "PROCEED_G3"
     if out_b["verdict"] == "PASS":
@@ -479,8 +568,8 @@ def g3_outcome(rows: list) -> dict:
         get = lambda arm: [r["final_acc"] for r in rows if r["arm"] == arm and r["sigma"] == sigma]
         sup = get("supervised")
         n_pass = sum(a >= lc["pass"]["acc_min"] for a in sup)
-        ctrl = {arm: float(np.mean(get(arm))) for arm in ("fixed", "shuffled_supervised")}
-        ctrl_ok = all(lc["control_band"][0] <= v <= lc["control_band"][1] for v in ctrl.values())
+        ctrl = {arm: control_leaks(get(arm)) for arm in ("fixed", "shuffled_supervised")}
+        ctrl_ok = not any(c["leak"] for c in ctrl.values())
         res[str(sigma)] = dict(n_pass=int(n_pass), n=len(sup), controls=ctrl, controls_ok=bool(ctrl_ok),
                                passed=bool(n_pass >= lc["pass"]["seeds_min"] and ctrl_ok))
     res["sigma_set_for_g5"] = [s for s in CONFIG["sigma_grid"] if res[str(s)]["passed"]]
@@ -543,11 +632,12 @@ def g5_analysis(rows: list) -> dict:
     hc = holm_directional(diffs, alt, thresholds, rng_for(0, 5005), lc["alpha"], lc["n_boot"])
     c5 = hc["C5_causal_minus_v03"]
     means = {a: float(np.mean(list(by[a].values()))) for a in by}
-    controls_ok = all(lc["control_band"][0] <= means[a] <= lc["control_band"][1] for a in ("fixed", "shuffled"))
+    controls = {a: control_leaks(list(by[a].values())) for a in ("fixed", "shuffled")}
+    controls_ok = not any(c["leak"] for c in controls.values())
     causal_learns = hc["C1_causal_minus_fixed"]["passed"] and hc["C2_causal_minus_shuffled"]["passed"]
     v03_learns = hc["C3_v03_minus_fixed"]["passed"] and hc["C4_v03_minus_shuffled"]["passed"]
     if not controls_ok:
-        decision = "UNINTERPRETABLE: a control left the chance band"
+        decision = "UNINTERPRETABLE: a control is significantly above chance (leakage)"
     elif causal_learns and v03_learns:
         decision = "ALARM: both reward signs learn (predicted not to happen); audit controls before any claim"
     elif causal_learns:
@@ -556,7 +646,7 @@ def g5_analysis(rows: list) -> dict:
         decision = "LEARNING DEMONSTRATED (v03 = negated-modulator convention); reverse D4"
     else:
         decision = "KILL: scalar-reward three-factor rule (both reward signs) does not learn Task A within the budget"
-    return dict(contrasts=hc, means=means, controls_ok=bool(controls_ok), causal_learns=bool(causal_learns),
+    return dict(contrasts=hc, means=means, controls=controls, controls_ok=bool(controls_ok), causal_learns=bool(causal_learns),
                 v03_learns=bool(v03_learns),
                 c5_direction={"positive": "causal>v03", "negative": "v03>causal"}.get(c5["direction"], "no difference resolved"),
                 v03_prediction_if_causal_learns=(None if not causal_learns else
@@ -607,8 +697,9 @@ def main() -> None:
     if not a.approved:
         raise SystemExit("Experiment 005 is pre-registered but NOT approved for execution. Pass --approved only "
                          "after explicit researcher approval.")
-    if model_file_hashes() != MODEL_SHA256:
-        raise SystemExit("model files differ from f6bd820: refusing to run")
+    problems = check_lock()
+    if problems:
+        raise SystemExit("refusing to run: " + "; ".join(problems))
     t0 = time.time()
     OUT.mkdir(parents=True, exist_ok=True)
     conf, dev, grid = CONFIG["seeds_confirm"], CONFIG["seeds_dev"], CONFIG["sigma_grid"]
@@ -638,7 +729,7 @@ def main() -> None:
         for sg in grid:
             sc = {(e, sg): float(np.mean([r["final_acc"] for r in rows if r["eta"] == e and r["sigma"] == sg]))
                   for e in lc["g3_eta_grid"]}
-            sel[str(sg)] = select_cell(sc)[0]
+            sel[str(sg)] = select_cell(sc, prefer_larger_eta=False)[0]
         result = dict(rows=rows, eta_by_sigma=sel)
     elif a.stage == "g3":
         sel = _load("g3_dev")["eta_by_sigma"]
@@ -666,6 +757,7 @@ def main() -> None:
     save_json(OUT / f"{a.stage}.json", result)
     m = manifest("exp005_" + a.stage, CONFIG, conf, t0)
     m["model_file_sha256"] = model_file_hashes()
+    m["prereg_lock_commit"] = prereg_lock_commit()
     import cma
     m["cma_version"] = cma.__version__
     save_json(OUT / f"manifest_{a.stage}.json", m)
