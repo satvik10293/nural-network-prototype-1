@@ -125,14 +125,21 @@ def model_file_hashes() -> dict:
 
 def prereg_config_block() -> dict:
     import re
-    m = re.search(r"<!-- CONFIG-BEGIN -->\s*```json\s*(.*?)```\s*<!-- CONFIG-END -->", PREREG.read_text(), re.S)
+    m = re.search(r"<!-- CONFIG-BEGIN -->\s*```json\s*(.*?)```\s*<!-- CONFIG-END -->", PREREG.read_text(encoding="utf-8"), re.S)
     return json.loads(m.group(1)) if m else {}
 
 
 def prereg_lock_commit() -> str | None:
     import re
-    m = re.search(r"Lock commit: `([0-9a-f]{40})`", PREREG.read_text())
+    m = re.search(r"Lock commit: `([0-9a-f]{40})`", PREREG.read_text(encoding="utf-8"))
     return m.group(1) if m else None
+
+
+def normalise_prereg(text: str) -> str:
+    """The preregistration with its Lock commit line blanked and line endings normalised. The lock commit holds
+    the document with `PENDING`; the next commit only writes the SHA into that line. Everything else must match."""
+    import re
+    return re.sub(r"Lock commit: `[^`]*`", "Lock commit: `X`", text.replace("\r\n", "\n"))
 
 
 def check_lock() -> list[str]:
@@ -150,6 +157,10 @@ def check_lock() -> list[str]:
         r = subprocess.run(["git", "diff", "--quiet", sha, "--", *LOCKED_FILES], cwd=ROOT)
         if r.returncode != 0:
             problems.append(f"locked files differ from lock commit {sha} (or git unavailable)")
+        r = subprocess.run(["git", "show", f"{sha}:docs/EXPERIMENT_005_PREREGISTRATION.md"], cwd=ROOT,
+                           capture_output=True, text=True, encoding="utf-8")
+        if r.returncode != 0 or normalise_prereg(r.stdout) != normalise_prereg(PREREG.read_text(encoding="utf-8")):
+            problems.append(f"preregistration text differs from lock commit {sha} (beyond the Lock commit line)")
     return problems
 
 

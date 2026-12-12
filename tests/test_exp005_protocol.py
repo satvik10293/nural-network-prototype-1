@@ -255,6 +255,17 @@ def test_lock_mechanism():
         assert problems == [], problems
 
 
+def test_prereg_text_lock_normalisation():
+    """Only the Lock commit line may differ between the lock commit and the locked document."""
+    doc = X.PREREG.read_text(encoding="utf-8")
+    import re
+    pending = re.sub(r"Lock commit: `[^`]*`", "Lock commit: `PENDING`", doc)
+    locked = re.sub(r"Lock commit: `[^`]*`", "Lock commit: `" + "a" * 40 + "`", doc)
+    assert X.normalise_prereg(pending) == X.normalise_prereg(locked)
+    assert X.normalise_prereg(pending.replace("\n", "\r\n")) == X.normalise_prereg(locked)
+    assert X.normalise_prereg(locked.replace("≥ 15/20", "≥ 14/20", 1)) != X.normalise_prereg(pending)
+
+
 def test_g5_decision_logic_on_synthetic_data():
     seeds = X.CONFIG["seeds_confirm"]
     g = np.random.default_rng(3)
