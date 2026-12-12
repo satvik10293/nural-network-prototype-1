@@ -32,10 +32,10 @@ Companion to `EXPERIMENT_005_PREREGISTRATION.md`. Every computation below is imp
 ## 3. G2-planted (optimiser validity) (`planted_teacher`, `g2_planted_validity`)
 
 Per dev seed × level, report:
-- teacher constructible yes/no, and the draw index;
-- the teacher's labels;
+- teacher constructible yes/no, the selected (hardest) draw index and its difficulty (mean distinct choices per delay);
+- the teacher's labels and its own minimum and mean margins;
 - held-out agreement of the selected student;
-- all 3 restarts.
+- all restarts, including reallocation restarts.
 
 **Validity at a level:** successes (8/8 held-out agreement among constructible seeds) ≥ 4.
 
@@ -45,17 +45,22 @@ Per dev seed × level, report:
 
 **Per job** (seed × memory × level), saved:
 - baseline (w0) train and held-out accuracy, and held-out margins;
-- for each restart: x0 kind, CMA seed, evaluations used, stop reason, best training objective, curve (best objective vs evaluations, ≤ 200 points), train and held-out accuracy, per-trial margins, full best vector;
-- the selected restart.
+- for each restart (3 planned, plus reallocation restarts that spend evaluations left unused by early termination, up to 60,000 per job): x0 kind, maxfevals, CMA seed, evaluations used, stop reason, best training objective, curve (best objective vs evaluations, ≤ 200 points), train and held-out accuracy, per-trial margins, full best vector;
+- the selected restart, the number of restarts and the total evaluations used.
 
 **Outcome per memory × level:**
 - n_pass = #seeds with held-out accuracy ≥ 0.9 (8/8);
 - n_fail = #seeds with held-out accuracy < 0.5 (≤ 3/8);
-- verdict: PASS if n_pass ≥ 15; else FAIL if n_fail ≥ 15 **and** the optimiser is validated at that level; else INCONCLUSIVE.
+- n_train_fit = #seeds with train accuracy ≥ 0.9 (≥ 11/12);
+- verdict:
+  - PASS if n_pass ≥ 15;
+  - else, if n_fail ≥ 15 and the optimiser is validated at that level: FAIL_DOES_NOT_GENERALISE_ACROSS_DELAYS if n_train_fit ≥ 15, otherwise FAIL_NOT_EXPRESSIBLE;
+  - else INCONCLUSIVE (including a FAIL pattern without validation).
 - Decision-bearing: memory none. Level (b) gives the architecture verdict; level (a) gates G3.
 
 **Gate** (`gate_after_g2`, memory none):
-- (b) FAIL → STOP;
+- (b) FAIL_NOT_EXPRESSIBLE → STOP;
+- (b) FAIL_DOES_NOT_GENERALISE_ACROSS_DELAYS → STOP_REPORT;
 - (a) PASS → PROCEED_G3;
 - (b) PASS with (a) not PASS → STOP_REPORT;
 - otherwise STOP_REPORT.
@@ -68,12 +73,12 @@ Per dev seed × level, report:
 
 ## 5. G3 supervised positive control (`learning_job`, `select_cell`, `g3_outcome`)
 
-**Dev:** per σ, mean final accuracy over the 5 dev seeds for each η_s. Selection is the argmax, ties to the larger η. All dev rows are saved and reported.
+**Dev:** per σ, mean final accuracy over the 5 dev seeds for each η_s. Selection is the argmax, ties to the **smaller** η. All dev rows are saved and reported.
 
 **Confirmatory**, per σ:
 - supervised final accuracy per seed (k/20) and n_pass = #seeds ≥ 18/20;
-- fixed and shuffled-target means;
-- PASS(σ) = n_pass ≥ 15 **and** both control means in [0.20, 0.30].
+- fixed and shuffled-target means, each with its leak test (`control_leaks`): leak iff mean ≥ 0.30 (chance + 0.05) **and** the one-sided 95% percentile-bootstrap lower bound (10,000 resamples, rng `rng_for(0, 5007)`) is > 0.25;
+- PASS(σ) = n_pass ≥ 15 **and** no control leaks.
 - S_G3 = {σ : PASS(σ)}.
 
 **Also reported:** learning curves (mean ± range over seeds), final Δw norm and saturation fraction, all descriptive.
@@ -98,9 +103,11 @@ Per dev seed × level, report:
 - The contrast at Holm rank i is rejected iff p ≤ α/(5 − i + 1), α = 0.05, and all earlier ranks were rejected.
 - Reported CIs: one-sided lower bound at the Holm level for C1–C4; two-sided for C5.
 - PASS (C1–C4) = rejected **and** mean ≥ 0.05.
-- `metrics.holm_contrasts` is **not** used. It ranks by a two-sided p but rejects one-sidedly, so a strongly negative contrast can block the chain (preregistration §10, item 9).
+- `metrics.holm_contrasts` is **not** used. It ranks by a two-sided p but rejects one-sidedly, so a strongly negative contrast can block the chain (preregistration §10, item 8).
 
 **C5 direction:** "causal > v03" if rejected with mean > 0, "v03 > causal" if rejected with mean < 0, otherwise "not resolved".
+
+**Controls:** fixed and shuffled get the same leak test as in G3; a leak makes G5 UNINTERPRETABLE.
 
 **Decision table:** preregistration §7, applied by `g5_analysis` exactly as implemented.
 
@@ -121,6 +128,7 @@ Per dev seed × level, report:
 - Python, NumPy and cma versions; platform;
 - full CONFIG and seeds;
 - model-file hashes;
+- the preregistration lock commit (the run refuses unless every locked file matches it);
 - start time and wall time.
 
 `<stage>.json` holds every per-seed row and the summed job CPU seconds.
