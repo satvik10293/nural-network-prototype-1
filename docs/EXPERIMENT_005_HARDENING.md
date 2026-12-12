@@ -57,7 +57,7 @@ G1 (`pytest tests` at baseline) additionally executed:
 | Execution path | `neurogenesis/__init__.py`, `exp005.py`, `exp005_telemetry.py`, `exp005_preflight.py`, `metrics.py`, `experiment_runner.py` | imported by `python -m neurogenesis.exp005` (traced, and tested at run time) |
 | Statically reachable | `baselines.py`, `exp001a.py`, `network_dynamics.py` | reachable only through function-level imports (`exp001b` → `baselines`; `experiment_runner.main` → `exp001a`, `network_dynamics`). Locked so the rule "every module reachable by any import statement" holds without argument (tested by an AST closure) |
 | G1 modules | `exp002.py`, `exp003_scaling.py`, `scripts/v05_reference_check.py`, `scripts/v05_plasticity_sign.py`, `scripts/v05_rest_state.py`, `scripts/exp005_integrity_snapshot.py` | executed by `pytest tests` |
-| G1 tests and configuration | all 11 `tests/*.py`, `pytest.ini` | G1 is `pytest tests`; an edited test or configuration could make G1 pass vacuously |
+| G1 tests and configuration | all 10 `tests/*.py`, `pytest.ini` | G1 is `pytest tests`; an edited test or configuration could make G1 pass vacuously |
 | Registered texts and reference data | `docs/EXPERIMENT_005_ANALYSIS_PLAN.md`, `docs/EXPERIMENT_005_COMPUTE_BUDGET.md`, `requirements.txt`, `results/experiment_005/hardening_baseline_snapshot.json` | the analysis rules, budget and stop rule, the exact dependency pins, and the reference against which G1 checks that no scientific function changed |
 
 The preregistration is not in `LOCKED_FILES`, because its Lock commit line differs by design. Instead its text must equal the lock-commit version with only that line blanked.
@@ -189,7 +189,7 @@ A stage writes, in order, the per-run copies, the stage file and then its manife
 
 **New lock.**
 - Lock commit `84c1d7d318652c93a81888a157b51d133e972332`. It supersedes `ae859bcca40588a94342abf1a535a25170bb3f56`, which is kept in preregistration §12; no stage ran under either.
-- The commit after it changes only the preregistration's Lock line and unlocked documents.
+- The commits after it change only the preregistration's Lock line and unlocked files (dashboard registry, UI and tests; this report; the roadmap): `git diff --name-only 84c1d7d HEAD` lists no locked file.
 
 **Scientific equivalence**, all non-confirmatory, on smoke seeds 9001/9002, which are outside every registered seed set:
 
@@ -208,6 +208,12 @@ Telemetry overhead (re-measured):
 **Tests.**
 - G1 (`pytest tests -W error::DeprecationWarning`): 286 passed. At the baseline it was 109 tests, including the dashboard tests.
 - G1 now contains the locked protocol, telemetry and hardening tests; the dashboard tests moved out.
-- Dashboard: `pytest dashboard/tests`, 24 passed.
+- Dashboard: `pytest dashboard/tests`, 25 passed (including a check that the dashboard registry names the current lock).
 
-**Not verified.** No Windows run, so no Windows compatibility is claimed (section 6).
+**Lock tamper check against the real lock** (clean clone): every one of the 35 locked files is detected when edited, converted to CRLF or deleted. The preregistration is detected when edited or deleted. Its CRLF-for-LF conversion is accepted by design: the text check normalises line endings, as `test_prereg_text_lock_normalisation` asserts, so content cannot change that way.
+
+**Known limitations (non-blocking).**
+- Preflight and provenance refusals happen before a run exists, so they leave no telemetry record; the command's error message is the record. A `refused` run status covers refusals raised during a stage, such as the G2 gate.
+- Single-threaded BLAS (safeguard 8) depends on `OPENBLAS_NUM_THREADS=1` being set on the command line; the code does not set it. This predates this pass. The environment record captures the value with every run.
+- `scripts/v05_reference_check.py` rewrites `results/v05_analysis/reference_check.json` during G1 with identical bytes.
+- No Windows run, so no Windows compatibility is claimed (section 6).
