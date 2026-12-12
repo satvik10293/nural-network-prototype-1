@@ -8,6 +8,7 @@
 | Code | `neurogenesis/exp005.py`: experiment code only; no model file is modified. |
 | Companion documents | `EXPERIMENT_005_ANALYSIS_PLAN.md` (statistics and reporting), `EXPERIMENT_005_COMPUTE_BUDGET.md` (cost) |
 | Source of values | Every pre-registered value is in `CONFIG` (`neurogenesis/exp005.py`), quoted verbatim in §11. `tests/test_exp005_protocol.py` fails if the two differ. |
+| Lock | Lock commit: `PENDING`. This is recorded in the commit after the final preregistration commit. At run time the code refuses to execute unless every locked file is identical to the lock commit. Locked files: the model files, `exp005.py`, `metrics.py`, `experiment_runner.py`, the protocol tests, the analysis plan, the compute budget and `requirements.txt` (`LOCKED_FILES`). |
 
 **Inherited researcher decisions (2026-12-12):**
 - DOC1–DOC14 are accepted. B1–B5 stay unadopted.
@@ -32,7 +33,8 @@ The sequence runs from cheapest and most decisive to most expensive. Each gate c
 ```
 G1 alignment ─► G4 noise (descriptive, always) ─► G2-planted (optimiser validity) ─► G2 realisability
      │                                                                                  │
-     └─ fail: STOP, the spec or code is wrong                                           ├─ (b) FAIL ─► STOP: architecture cannot express Task A
+     └─ fail: STOP, the spec or code is wrong                                           ├─ (b) FAIL_NOT_EXPRESSIBLE ─► STOP: architecture cannot express Task A
+                                                                                        ├─ (b) FAIL_DOES_NOT_GENERALISE_ACROSS_DELAYS ─► STOP & REPORT
                                                                                         ├─ (a) PASS ─► G3 supervised positive control
                                                                                         ├─ (a) not PASS, (b) PASS ─► STOP & REPORT
                                                                                         └─ inconclusive ─► STOP & REPORT
@@ -67,7 +69,7 @@ G3 passes at σ-set S ≠ ∅ ─► G5 causal vs v03 at one cell chosen on dev 
 
 Record the execution commit SHA next to the preregistration SHA. Any failure: STOP.
 
-**Record at preregistration** (commit 9e799a4832b7f7ee9c07c5ee696b8608f66c0893; Python 3.13.18, NumPy 2.5.5, Linux):
+**G1 record taken before the Experiment 005 files were added** (commit 9e799a4832b7f7ee9c07c5ee696b8608f66c0893; Python 3.13.18, NumPy 2.5.5, Linux). The protocol tests are re-run at the lock commit named in the header table.
 ```
 tests/test_v05_spec.py ....... 7 passed in 1.52s
 full suite: 50 passed (before the Experiment 005 tests were added)
@@ -122,20 +124,23 @@ model files: sha256 identical to f6bd820 (5/5)
 | restart 1 x0 | the seed's own w0 (restricted to output weights for level a) |
 | restarts 2–3 x0 | uniform in the box (stream 21) |
 | CMA internal seed | drawn from stream 27 |
-| stopping | budget exhausted, or any pycma default termination criterion. The reason is recorded. Unused budget is **not** reallocated. |
+| stopping | each restart ends at its maxfevals (20,000) or at any pycma default termination criterion; the reason is recorded |
+| full budget | **60,000 evaluations per job.** Evaluations left unused by early termination are spent on additional restarts from uniform starts in the box (stream 21) until fewer than one population remains. "After the full budget" means exactly this. |
 
 **Objective** (minimised): f = −(n_correct_train + mean_margin_train / 7), with margin = S_target − max_{o≠target} S_o.
 - |margin| ≤ 3, so the margin term can never reverse a difference in n_correct. Within equal n_correct, candidates are ordered by mean margin.
 - The induced ranking is the **same for every divisor > 6**, and CMA-ES uses only rankings. The 7 is therefore not a free parameter (tested).
 - **Why not cross-entropy:** a softmax over go-window sums needs a temperature, which would be an arbitrary constant.
 
-**Selection.** The lowest training objective across the 3 restarts; ties go to the earliest restart. Then evaluate held-out **once**. All 3 restarts are saved, including failed ones.
+**Selection.** The lowest training objective across all restarts (3 planned plus any reallocation restarts); ties go to the earliest restart. Then evaluate held-out **once**. All restarts are saved, including failed ones.
 
 **Optimiser validity check (G2-planted)**, run before G2 on dev seeds, memory none, both levels:
-1. Draw teacher weights uniformly in the box (stream 25), up to 2,000 draws per seed and level.
-2. Accept the first teacher whose noise-free labels depend on the cue at ≥ 1 training delay **and** ≥ 1 held-out delay.
-3. Run the identical search against the teacher's labels.
-4. Success means held-out agreement of 8/8. The optimiser is **validated** at a level if it succeeds on ≥ 4 seeds.
+1. Draw 2,000 teacher weight settings uniformly in the box (stream 25), per seed and level.
+2. Among draws whose noise-free labels depend on the cue at ≥ 1 training delay **and** ≥ 1 held-out delay, choose the **hardest**: the most distinct choices per delay, averaged over delays 2–6. Ties go to the earliest draw. The teacher's own minimum and mean margins are recorded, because tiny teacher margins make 8/8 agreement brittle.
+3. Run the identical search (same 60,000-evaluation budget) against the teacher's labels.
+4. Success means held-out agreement of 8/8. The optimiser is **validated** at a level if it succeeds on ≥ 4 of 5 seeds.
+
+**What "validated" means.** The search can recover a cue-dependent decision pattern that this architecture is known to realise, at the same budget. It does **not** show that the search would find a full 4-way permutation if one exists: random teachers are typically easier than Task A (§10, item 13).
 
 If validation fails, or teachers cannot be constructed, a G2 FAIL is reclassified as INCONCLUSIVE. A G2 PASS stands regardless, because a found solution is constructive.
 
@@ -144,10 +149,11 @@ If validation fails, or teachers cannot be constructed, a G2 FAIL is reclassifie
 | Outcome | Rule | Meaning with 8 held-out trials |
 |---|---|---|
 | **PASS** | held-out accuracy ≥ 0.9 on ≥ 15/20 seeds | 8/8 correct on ≥ 15 seeds |
-| **FAIL** | held-out accuracy < 0.5 on ≥ 15/20 seeds, after the full budget, with the optimiser validated | ≤ 3/8 on ≥ 15 seeds |
-| **INCONCLUSIVE** | anything else | — |
+| **FAIL_NOT_EXPRESSIBLE** | held-out accuracy < 0.5 on ≥ 15/20 seeds, after the full budget, with the optimiser validated, **and** train accuracy ≥ 0.9 on fewer than 15 seeds | ≤ 3/8 held-out on ≥ 15 seeds, and the training delays are not fitted either (≥ 11/12 on < 15 seeds) |
+| **FAIL_DOES_NOT_GENERALISE_ACROSS_DELAYS** | as above, but train accuracy ≥ 0.9 on ≥ 15 seeds | delays {2,4,6} fitted (≥ 11/12), held-out delays {3,5} not |
+| **INCONCLUSIVE** | anything else, including a FAIL pattern without a validated optimiser | — |
 
-**A FAIL is practical evidence, not a proof of non-existence.** The decision-bearing level for the architecture verdict is **(b)**. The level-(a) outcome gates G3.
+**A FAIL is practical evidence, not a proof of non-existence.** The decision-bearing level for the architecture verdict is **(b)**. Only FAIL_NOT_EXPRESSIBLE supports "the architecture cannot express Task A". FAIL_DOES_NOT_GENERALISE_ACROSS_DELAYS is a narrower finding: G3 and G5 train and score on all five delays, so the held-out split is stricter than they need, and the sequence stops for a researcher decision (§10, item 12). The level-(a) outcome gates G3.
 
 **Also recorded:**
 - initial-weight baseline accuracy (train and held-out) and margins;
@@ -180,12 +186,13 @@ then clip to ±2.
 
 **Tuning.**
 - η_s ∈ {0.1, 0.3, 1, 3, 10, 30}, selected per σ on dev seeds by mean final accuracy.
-- Ties go to the larger η: a tie at chance means nothing moved enough, and a tie at ceiling is harmless.
+- Ties go to the **smaller** η. A tie at ceiling is harmless for the supervised arm, and a smaller η keeps the shuffled-target control's variance low: random mappings learned with a large η scatter widely around chance.
 - The shuffled control uses the same η_s.
 
 **PASS at σ:**
 - the supervised arm reaches ≥ 0.9 (that is, ≥ 18/20) on ≥ 15/20 confirmatory seeds; **and**
-- the fixed and shuffled controls each have a mean within [0.20, 0.30].
+- neither control **leaks**. A control leaks iff its mean is ≥ 0.30 (chance + the 0.05 learning threshold) **and** its one-sided 95% bootstrap lower bound is > 0.25: significantly *and* materially above chance (`control_leaks`).
+- *Why not a ±0.05 band around chance:* a shuffled control learns random mappings, so its per-seed accuracies scatter (SD up to about 0.2, SE about 0.045). It could leave a band about one SE wide by chance alone. Below-chance controls do not indicate leakage of the cue–target association and are reported, not penalised.
 
 **Outputs.**
 - S_G3 = the set of σ values that pass.
@@ -220,7 +227,7 @@ then clip to ±2.
 
 **Primary contrasts**: confirmatory seeds, final accuracy, paired by seed. Paired percentile bootstrap, 10,000 resamples, with Holm step-down over all five (`holm_directional` in `exp005.py`).
 - Each p-value matches its alternative: one-sided ('greater') for C1–C4, two-sided for C5.
-- **Not** the existing `metrics.holm_contrasts`: see §10, item 9.
+- **Not** the existing `metrics.holm_contrasts`: see §10, item 8.
 
 | ID | Contrast | Threshold |
 |---|---|---|
@@ -236,7 +243,7 @@ A C1–C4 contrast passes if it is Holm-rejected (one-sided p ≤ its Holm level
 
 | Result | Decision |
 |---|---|
-| fixed or shuffled mean outside [0.20, 0.30] | **UNINTERPRETABLE**: the assay leaks |
+| fixed or shuffled control leaks (significantly and materially above chance; same rule as §6) | **UNINTERPRETABLE**: the assay leaks |
 | C1 and C2 pass | **Learning demonstrated, causal convention.** Always state that it uses a global teaching signal. |
 | C3 and C4 pass | Learning demonstrated with the negated modulator. **Reverse D4.** |
 | both orientations pass | **ALARM**: predicted not to happen to first order. Audit the controls, reward leakage and clip saturation before any claim. |
@@ -251,18 +258,19 @@ A C1–C4 contrast passes if it is Holm-rejected (one-sided p ≤ its Holm level
 - supervised-arm pass count in the same run.
 
 ## 8. Global kill and stop conditions
-1. **G2 level (b) FAIL** (optimiser validated): the current architecture and decision rule cannot express a 4-way delayed association (practical evidence). Do not add subsystems to compensate. Any redesign is a new model identity with its own preregistration.
-2. **G2 level (a) not PASS, level (b) PASS:** STOP and report. The researcher decides the next step.
-3. **G3 fails at every σ:** STOP. The assay cannot register learning even with the answer given. G5 is neither run nor interpreted.
-4. **G5 KILL:** the rule form is killed for this task and budget.
-5. **Scaling is not an admissible rescue** (Experiment 003; researcher rule).
+1. **G2 level (b) FAIL_NOT_EXPRESSIBLE** (optimiser validated): the current architecture and decision rule cannot express a 4-way delayed association (practical evidence). Do not add subsystems to compensate. Any redesign is a new model identity with its own preregistration.
+2. **G2 level (b) FAIL_DOES_NOT_GENERALISE_ACROSS_DELAYS:** STOP and report. The researcher decides whether all-delay realisability (what G3/G5 actually need) should be tested under a new preregistration.
+3. **G2 level (a) not PASS, level (b) PASS:** STOP and report. The researcher decides the next step.
+4. **G3 fails at every σ:** STOP. The assay cannot register learning even with the answer given. G5 is neither run nor interpreted.
+5. **G5 KILL:** the rule form is killed for this task and budget.
+6. **Scaling is not an admissible rescue** (Experiment 003; researcher rule).
 
 ## 9. Safeguards (researcher's list, with how each is enforced)
 
 | # | Safeguard | Enforcement |
 |---|---|---|
 | 1 | No confirmatory seed tuning | all selection functions read dev-seed results only (`g3_dev`, `g5_dev` stages); confirmatory stages read the saved selection |
-| 2 | No threshold changes after results | thresholds live in `CONFIG`; the test locks them to §11 of this document; the decision functions apply them mechanically |
+| 2 | No threshold changes after results | thresholds live in `CONFIG`; the test locks them to §11 of this document; the decision functions apply them mechanically. **The run refuses unless every locked file is byte-identical to the lock commit** (`check_lock`). |
 | 3 | Save raw per-seed results | every job returns a per-seed record; stages save all rows to `results/experiment_005/<stage>.json` |
 | 4 | Save configurations and seeds | `manifest_<stage>.json`: full CONFIG, seeds, commit, versions |
 | 5 | Save failed optimisation runs | all 3 restarts per job saved, with stop reasons and curves; planted problems saved even when not constructible |
@@ -288,6 +296,11 @@ A C1–C4 contrast passes if it is Holm-rejected (one-sided p ≤ its Holm level
    - Experiment 005 uses `holm_directional`, with a regression test.
    - `metrics.py` is unchanged because frozen 001B depends on it. 001B's verdicts are unaffected: there, negative contrasts did rank first, but no contrast had a lower CI > 0 or a mean ≥ its threshold.
 9. **pycma internals.** The `seed` option sets NumPy's legacy global RNG inside each worker process. Model randomness never uses it, but this is a shared global state, recorded for completeness.
+10. **σ "selected using G4".** The pre-registered selection is "all four grid values", fixed before G4 runs. A G4-dependent selection would add a forking path, and four values cost seconds. If the researcher prefers a G4-dependent rule, it must be written into this document before the lock.
+11. **Shuffled reward in G3.** The supervised arm has no reward, so its control is a shuffled *target* (a uniform random target per trial). G5 uses a true shuffled reward (reward computed against a random target).
+12. **The G2 held-out split is stricter than G3/G5 need.** G2 tests generalisation to delays {3, 5}. G3 and G5 train and score on all delays 2–6. FAIL_DOES_NOT_GENERALISE_ACROSS_DELAYS therefore does not exclude G3/G5 success; this is why it stops for a researcher decision rather than killing the architecture.
+13. **The planted teacher is easier than Task A.** Random teachers mostly produce offset-dominated label patterns, not 4-way permutations. Choosing the hardest of 2,000 draws narrows this gap but does not close it. Validation is evidence of search competence, not a guarantee.
+14. **The lock binds this repository state only.** It cannot prevent a deliberate edit followed by a new lock commit. Any such re-lock must be reported as a deviation.
 
 ## 11. Pre-registered configuration (verbatim `CONFIG`; machine-checked)
 
@@ -347,7 +360,10 @@ A C1–C4 contrast passes if it is Holm-rejected (one-sided p ≤ its Holm level
   "popsize": "pycma default 4+floor(3 ln n)",
   "maxfevals_per_restart": 20000,
   "restarts": 3,
+  "total_evals_per_job": 60000,
   "restart_x0": ["w0", "uniform_box", "uniform_box"],
+  "budget_rule": "restarts run until maxfevals or a pycma default termination; evaluations left unused by early termination are spent on additional uniform_box restarts until total_evals_per_job is reached",
+  "train_fit_min": 0.9,
   "objective": "minimise -(n_correct_train + mean_margin_train / 7)",
   "selection": "lowest train objective across restarts; ties -> earliest restart; held-out never used",
   "evaluation_pipeline_primary": "frozen: reset to burn-in rest of INITIAL weights (as Learner.evaluate)",
@@ -365,7 +381,8 @@ A C1–C4 contrast passes if it is Holm-rejected (one-sided p ≤ its Holm level
    "seeds": "seeds_dev",
    "max_teacher_draws": 2000,
    "success_heldout_agreement": 1.0,
-   "validity_min_successes": 4
+   "validity_min_successes": 4,
+   "teacher_choice": "among draws with cue-dependent labels at >=1 train and >=1 held-out delay, the draw maximising mean distinct choices per delay (delays 2-6); ties -> earliest"
   }
  },
  "learning": {
@@ -382,12 +399,13 @@ A C1–C4 contrast passes if it is Holm-rejected (one-sided p ≤ its Holm level
   },
   "g3_eta_grid": [0.1, 0.3, 1.0, 3.0, 10.0, 30.0],
   "g5_eta_grid": [0.0125, 0.05, 0.2, 0.8, 3.2],
-  "tie_break": "larger eta, then larger sigma",
+  "g3_tie_break": "smaller eta",
+  "g5_tie_break": "larger eta, then larger sigma",
   "pass": {
    "acc_min": 0.9,
    "seeds_min": 15
   },
-  "control_band": [0.2, 0.3],
+  "control_rule": "leak iff the control's mean accuracy exceeds chance by >= g5_threshold AND its one-sided 95% bootstrap lower bound > chance (significantly and materially above chance)",
   "g5_threshold": 0.05,
   "alpha": 0.05,
   "n_boot": 10000
